@@ -48,6 +48,12 @@ public class LanCore {
     // Kept from the game's old name on purpose, so older and newer versions still find each other on the Wi-Fi.
     private static final String BEACON = "BLOCKBATTLE1 ";
     private static final String STOP = "\u0000stop";
+    /** The longest message accepted (the map sent when a game starts is well under this). Longer: the connection is dropped. */
+    public static final int MAX_LINE = 2_000_000;
+    /** Most friends' phones connected at once; more are turned away. */
+    public static final int MAX_PEERS = 20;
+    /** Messages waiting to go to one phone; a phone that falls this far behind is dropped. */
+    public static final int MAX_QUEUE = 2000;
 
     private final Listener listener;
     private volatile ServerSocket server;
@@ -60,6 +66,8 @@ public class LanCore {
     /** Extra addresses to send the "game here" shout to (used by tests). */
     public final List<InetAddress> extraBeaconTargets = Collections.synchronizedList(new ArrayList<>());
     public int udpPort = UDP_PORT;
+    /** A phone that connects must say something within this time, or it is dropped (ms). */
+    public int helloTimeoutMs = 15000;
 
     public LanCore(Listener listener) { this.listener = listener; }
 
@@ -80,23 +88,30 @@ public class LanCore {
                         out.write(line); out.write('\n');
                         if (queue.isEmpty()) out.flush();
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) { // never let a network problem close the app
                 } finally { close(); }
             }, "bb-write-" + id);
             w.setDaemon(true); w.start();
             Thread r = new Thread(() -> {
                 try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder sb = new StringBuilder();
+                    boolean first = true;
                     String line;
-                    while (open && (line = in.readLine()) != null) {
+                    while (open && (line = readLimited(in, sb)) != null) {
+                        if (first) { first = false; socket.setSoTimeout(0); }
                         if (!line.isEmpty()) listener.onMessage(this == hostConn ? 0 : id, line);
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) { // too long, too slow or broken: drop this phone, never close the app
                 } finally { close(); }
             }, "bb-read-" + id);
             r.setDaemon(true); r.start();
         }
 
-        void send(String line) { if (open) queue.offer(line); }
+        void send(String line) {
+            if (!open) return;
+            if (queue.size() >= MAX_QUEUE) { close(); return; } // this phone stopped reading
+            queue.offer(line);
+        }
 
         void close() {
             synchronized (this) { if (!open) return; open = false; }
@@ -105,6 +120,20 @@ public class LanCore {
             if (this == hostConn) { hostConn = null; listener.onClosed(); }
             else if (peers.remove(id) != null) listener.onPeer(id, false);
         }
+    }
+
+    /** Reads one line, like readLine, but gives up on a line longer than MAX_LINE instead of filling the memory. */
+    static String readLimited(BufferedReader in, StringBuilder sb) throws IOException {
+        sb.setLength(0);
+        int c;
+        while ((c = in.read()) != -1) {
+            if (c == '\n') break;
+            if (c == '\r') continue;
+            if (sb.length() >= MAX_LINE) throw new IOException("message too long");
+            sb.append((char) c);
+        }
+        if (c == -1 && sb.length() == 0) return null;
+        return sb.toString();
     }
 
     // ---------- hosting ----------
@@ -119,15 +148,17 @@ public class LanCore {
             while (!ss.isClosed()) {
                 try {
                     Socket s = ss.accept();
+                    if (peers.size() >= MAX_PEERS) { try { s.close(); } catch (IOException ignored) { } continue; }
                     s.setTcpNoDelay(true);
                     s.setKeepAlive(true);
+                    s.setSoTimeout(helloTimeoutMs);
                     int id;
                     synchronized (LanCore.this) { id = nextId++; }
                     Conn c = new Conn(s, id);
                     peers.put(id, c);
                     listener.onPeer(id, true);
                     c.start();
-                } catch (IOException e) {
+                } catch (Throwable e) {
                     if (ss.isClosed()) break;
                 }
             }
@@ -190,7 +221,7 @@ public class LanCore {
                         ds.receive(p);
                         String msg = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
                         if (msg.startsWith(BEACON)) listener.onFound(p.getAddress().getHostAddress(), msg.substring(BEACON.length()));
-                    } catch (IOException e) {
+                    } catch (Throwable e) {
                         if (ds.isClosed()) break;
                     }
                 }

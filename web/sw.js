@@ -1,6 +1,6 @@
 // Keeps a copy of the game on the device so it opens without internet.
 // Bump VERSION whenever the game files change, so phones pick up the update.
-const VERSION = 'perang-robot-kotak-v10';
+const VERSION = 'perang-robot-kotak-v11';
 const FILES = ['./', 'index.html', 'sorok.html', 'three.min.js', 'peerjs.min.js', 'fonts/press-start-2p.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -8,9 +8,13 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  // only the game's own files: other sites (like the online-play server) are left alone and never saved
+  if (new URL(req.url).origin !== self.location.origin) return;
   // network first, so updates arrive when online; fall back to the saved copy offline
-  e.respondWith(fetch(e.request).then(r => {
-    const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  e.respondWith(fetch(req).then(r => {
+    if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } // never save an error page over a good copy
+    return r;
+  }).catch(() => caches.match(req, { ignoreSearch: true })));
 });

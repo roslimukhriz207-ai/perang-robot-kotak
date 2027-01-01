@@ -711,7 +711,16 @@ let MAP = MAPS[mapI];
 function genWorld() { blocks.fill(0); MAP.gen(); }
 // the whole world as runs of [block, count], so a host can send it to friends who join
 function packWorld() { const out = []; let v = blocks[0], n = 1; for (let i = 1; i < blocks.length; i++) { if (blocks[i] === v) n++; else { out.push(v, n); v = blocks[i]; n = 1; } } out.push(v, n); return out; }
-function unpackWorld(a) { blocks.fill(0); let k = 0; for (let i = 0; i + 1 < a.length; i += 2) { blocks.fill(a[i], k, Math.min(blocks.length, k + a[i + 1])); k += a[i + 1]; } }
+// the host's map, sent to friends as [block, count, block, count, ...]
+function unpackWorld(a) {
+  blocks.fill(0); if (!Array.isArray(a)) return;
+  let k = 0;
+  for (let i = 0; i + 1 < a.length && k < blocks.length; i += 2) {
+    const n = Math.floor(+a[i + 1]); if (!(n > 0)) continue;
+    let b = Math.floor(+a[i]); if (!(b >= 0) || (b !== AIR && !TILES[b])) b = STONE; // a block this version doesn't know (say, from a newer game) becomes stone
+    blocks.fill(b, k, Math.min(blocks.length, k + n)); k += n;
+  }
+}
 
 /* ---------------- renderer / scene ---------------- */
 const canvas = $('c');
@@ -1102,7 +1111,6 @@ function makeBot(boss, team = 'bot') {
 }
 // a person: a blocky character with the look its player picked, and their name floating above
 const TEAMCOL = { red: 0xd83a3a, blue: 0x2f6fe0 };
-const FRIENDCOL = [0x3fae4a, 0xe0a020, 0x9b4ad8, 0xe05a9b, 0x20b8c8, 0xf07030, 0x8a8a8a, 0xd8d040];
 // everything a player can change on the MY LOOK screen; a look is a list of 8 numbers, one choice per row
 const LOOKS = [
   { key: 'shirt', label: 'SHIRT', color: true, items: [['GREEN', 0x3fae4a], ['YELLOW', 0xe0a020], ['PURPLE', 0x9b4ad8], ['PINK', 0xe05a9b], ['SKY BLUE', 0x20b8c8], ['ORANGE', 0xf07030], ['GREY', 0x8a8a8a], ['LEMON', 0xd8d040], ['RED', 0xd83a3a], ['BLUE', 0x2f6fe0], ['WHITE', 0xeeeeee], ['BLACK', 0x2a2a2e]] },
@@ -1671,8 +1679,7 @@ function tvtHelpers(dt) {
     net.helperT[team] = enemies.filter(e => e.team === team).length >= 2 ? 6 : .5;
   }
 }
-const tv = new T.Vector3(), tv2 = new T.Vector3(), tv3 = new T.Vector3();
-function eyePos(v) { return v.set(player.p.x, player.p.y + EYE, player.p.z); }
+const tv = new T.Vector3(), tv2 = new T.Vector3();
 const stillHere = a => a && (a.bot ? a.hp > 0 && enemies.includes(a) : a.alive && players.includes(a));
 function closestFoe(e) {
   let best = null, bd = Infinity;
@@ -1771,7 +1778,6 @@ function updateShots(dt) {
   }
 }
 function hurtFx() { shake = .35; ouch(); sfx.hurt(); }
-function hurt(n) { damagePlayer(player, n, -1, 'bot'); }
 function damagePlayer(pl, n, by, byTeam) {
   if (!pl.alive || pl.inv > 0) return;
   pl.hp = Math.max(0, pl.hp - n); pl.inv = .45; pl.hurtT = 0;
