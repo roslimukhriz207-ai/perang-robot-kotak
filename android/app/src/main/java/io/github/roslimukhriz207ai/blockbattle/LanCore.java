@@ -1,10 +1,11 @@
 package io.github.roslimukhriz207ai.blockbattle;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Inet4Address;
@@ -28,6 +29,7 @@ import java.util.concurrent.LinkedBlockingQueue;
  * Same-Wi-Fi networking for Perang Robot Kotak (first called Block Battle), in plain Java so it can be tested off the phone.
  * One phone hosts: it listens for friends on a TCP port and shouts "a game is here" on a UDP port once a second.
  * The other phones listen for that shout, then connect. Messages are lines of text (JSON from the game).
+ * A web browser can join on the same port too: see {@link LanWeb}.
  */
 public class LanCore {
     public interface Listener {
@@ -55,7 +57,13 @@ public class LanCore {
     /** Messages waiting to go to one phone; a phone that falls this far behind is dropped. */
     public static final int MAX_QUEUE = 2000;
 
+    /** Connections that have not shown yet what they are (a friend's phone or a browser asking for a file). */
+    public static final int MAX_GREETING = 40;
+
+    /** The game's own files, for browsers on the Wi-Fi; null: phones with the app only. */
+    public volatile LanWeb.Files files;
     private final Listener listener;
+    private final Set<Socket> greeting = ConcurrentHashMap.newKeySet();
     private volatile ServerSocket server;
     private final Map<Integer, Conn> peers = new ConcurrentHashMap<>();
     private int nextId = 1;
@@ -73,19 +81,23 @@ public class LanCore {
 
     /** One connection, with its own reader and writer threads so the game never waits on the network. */
     private class Conn {
-        final Socket socket; final int id;
-        final LinkedBlockingQueue<String> queue = new LinkedBlockingQueue<>();
+        final Socket socket; final int id; final InputStream in;
+        /** A browser (WebSocket messages) instead of a phone with the app (lines of text). */
+        final boolean web;
+        final LinkedBlockingQueue<Object> queue = new LinkedBlockingQueue<>();
         volatile boolean open = true;
 
-        Conn(Socket socket, int id) { this.socket = socket; this.id = id; }
+        Conn(Socket socket, int id, InputStream in, boolean web) { this.socket = socket; this.id = id; this.in = in; this.web = web; }
 
         void start() {
             Thread w = new Thread(() -> {
-                try (BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
+                try (BufferedOutputStream out = new BufferedOutputStream(socket.getOutputStream(), 16384)) {
                     while (open) {
-                        String line = queue.take();
-                        if (STOP.equals(line)) break;
-                        out.write(line); out.write('\n');
+                        Object m = queue.take();
+                        if (STOP.equals(m)) break;
+                        if (m instanceof byte[]) LanWeb.writeFrame(out, LanWeb.PONG, (byte[]) m);
+                        else if (web) LanWeb.writeFrame(out, LanWeb.TEXT, ((String) m).getBytes(StandardCharsets.UTF_8));
+                        else { out.write(((String) m).getBytes(StandardCharsets.UTF_8)); out.write('\n'); }
                         if (queue.isEmpty()) out.flush();
                     }
                 } catch (Throwable ignored) { // never let a network problem close the app
@@ -93,11 +105,12 @@ public class LanCore {
             }, "bb-write-" + id);
             w.setDaemon(true); w.start();
             Thread r = new Thread(() -> {
-                try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
-                    StringBuilder sb = new StringBuilder();
+                try {
                     boolean first = true;
                     String line;
-                    while (open && (line = readLimited(in, sb)) != null) {
+                    BufferedReader lines = web ? null : new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                    StringBuilder sb = new StringBuilder();
+                    while (open && (line = web ? LanWeb.readMessage(in, MAX_LINE, this::pong) : readLimited(lines, sb)) != null) {
                         if (first) { first = false; socket.setSoTimeout(0); }
                         if (!line.isEmpty()) listener.onMessage(this == hostConn ? 0 : id, line);
                     }
@@ -107,10 +120,13 @@ public class LanCore {
             r.setDaemon(true); r.start();
         }
 
-        void send(String line) {
+        void send(String line) { put(line); }
+        private void pong(byte[] data) { put(data); }
+
+        private void put(Object m) {
             if (!open) return;
             if (queue.size() >= MAX_QUEUE) { close(); return; } // this phone stopped reading
-            queue.offer(line);
+            queue.offer(m);
         }
 
         void close() {
@@ -148,22 +164,49 @@ public class LanCore {
             while (!ss.isClosed()) {
                 try {
                     Socket s = ss.accept();
-                    if (peers.size() >= MAX_PEERS) { try { s.close(); } catch (IOException ignored) { } continue; }
-                    s.setTcpNoDelay(true);
-                    s.setKeepAlive(true);
-                    s.setSoTimeout(helloTimeoutMs);
-                    int id;
-                    synchronized (LanCore.this) { id = nextId++; }
-                    Conn c = new Conn(s, id);
-                    peers.put(id, c);
-                    listener.onPeer(id, true);
-                    c.start();
+                    if (ss.isClosed()) { try { s.close(); } catch (IOException ignored) { } break; } // came in just as the host stopped
+                    if (peers.size() >= MAX_PEERS || greeting.size() >= MAX_GREETING) { try { s.close(); } catch (IOException ignored) { } continue; }
+                    greet(ss, s);
                 } catch (Throwable e) {
                     if (ss.isClosed()) break;
                 }
             }
         }, "bb-accept");
         t.setDaemon(true); t.start();
+    }
+
+    /** Finds out who is calling: the app's messages start with "{", a browser's requests with "GET". Anything else is hung up on. */
+    private void greet(ServerSocket ss, Socket s) {
+        greeting.add(s);
+        Thread t = new Thread(() -> {
+            Conn c = null;
+            try {
+                s.setTcpNoDelay(true);
+                s.setKeepAlive(true);
+                s.setSoTimeout(helloTimeoutMs);
+                BufferedInputStream in = new BufferedInputStream(s.getInputStream(), 16384);
+                in.mark(1);
+                int b = in.read();
+                in.reset();
+                boolean web = b == 'G' || b == 'H';
+                String info = beaconInfo;
+                String page = info != null && info.contains("\"k\":\"sorok\"") ? "sorok.html?wifi=1" : "index.html?wifi=1"; // the game that is being hosted
+                if (b == '{' || (web && LanWeb.answer(in, s.getOutputStream(), files, page, helloTimeoutMs))) c = addPeer(ss, s, in, web);
+            } catch (Throwable ignored) { // never let a stranger's connection close the app
+            } finally {
+                greeting.remove(s);
+                if (c == null) try { s.close(); } catch (IOException ignored) { }
+            }
+            if (c != null) { listener.onPeer(c.id, true); c.start(); }
+        }, "bb-greet");
+        t.setDaemon(true); t.start();
+    }
+
+    private synchronized Conn addPeer(ServerSocket ss, Socket s, InputStream in, boolean web) {
+        if (server != ss || ss.isClosed() || peers.size() >= MAX_PEERS) return null;
+        Conn c = new Conn(s, nextId++, in, web);
+        peers.put(c.id, c);
+        return c;
     }
 
     /** Start (or update) the once-a-second "a game is here" shout. Null stops it. */
@@ -245,7 +288,7 @@ public class LanCore {
                 s.connect(new InetSocketAddress(ip, port), 5000);
                 s.setTcpNoDelay(true);
                 s.setKeepAlive(true);
-                Conn c = new Conn(s, 0);
+                Conn c = new Conn(s, 0, new BufferedInputStream(s.getInputStream(), 16384), false);
                 hostConn = c;
                 c.start();
                 done.done(null);
@@ -275,23 +318,30 @@ public class LanCore {
         stopDiscovery();
         ServerSocket ss = server; server = null;
         if (ss != null) try { ss.close(); } catch (IOException ignored) { }
+        for (Socket s : greeting) try { s.close(); } catch (IOException ignored) { }
         for (Conn c : new ArrayList<>(peers.values())) c.close();
         peers.clear();
         Conn h = hostConn;
         if (h != null) { hostConn = null; h.open = false; h.queue.offer(STOP); try { h.socket.close(); } catch (IOException ignored) { } }
     }
 
-    /** This phone's Wi-Fi addresses, to show on the host's screen. */
+    /** This phone's Wi-Fi addresses, to show on the host's screen: Wi-Fi and hotspot first, never the mobile-data ones. */
     public static List<String> localIps() {
-        List<String> out = new ArrayList<>();
+        List<String> wifi = new ArrayList<>(), other = new ArrayList<>();
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!ni.isUp() || ni.isLoopback()) continue;
+                String name = ni.getName();
+                if (!isLocalNetwork(name)) continue;
                 for (InetAddress a : Collections.list(ni.getInetAddresses())) {
-                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) out.add(a.getHostAddress());
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) (name.matches("(s?wlan|ap|softap|swlan).*") ? wifi : other).add(a.getHostAddress());
                 }
             }
         } catch (Exception ignored) { }
-        return out;
+        wifi.addAll(other);
+        return wifi;
     }
+
+    /** False for mobile data and VPN links: friends at home can't reach this phone through those. */
+    static boolean isLocalNetwork(String name) { return name != null && !name.matches("(v4-)?(rmnet|ccmni|pdp|ppp|tun|clat|dummy|seth|cc2mni).*"); }
 }

@@ -26,7 +26,11 @@ public class LanNetPlugin extends Plugin implements LanCore.Listener {
     private WifiManager.MulticastLock lock;
 
     @Override
-    public void load() { core = new LanCore(this); }
+    public void load() {
+        core = new LanCore(this);
+        // a friend's browser on the same Wi-Fi gets the game from this phone
+        core.files = path -> getContext().getAssets().open("public/" + path);
+    }
 
     /** Android 17 and newer ask the player once before an app may talk to other phones on the Wi-Fi. */
     @PluginMethod
@@ -44,7 +48,7 @@ public class LanNetPlugin extends Plugin implements LanCore.Listener {
     public void host(PluginCall call) {
         try {
             core.startHost(LanCore.TCP_PORT);
-            JSObject r = new JSObject(); r.put("ips", ips()); call.resolve(r);
+            JSObject r = new JSObject(); r.put("ips", ips()); r.put("port", LanCore.TCP_PORT); call.resolve(r);
         } catch (Exception e) { call.reject("could not host: " + e.getMessage()); }
     }
 

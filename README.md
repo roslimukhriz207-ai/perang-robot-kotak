@@ -80,14 +80,19 @@ and app and browser players can be in the same game.
    (**PER TEAM**: 1 to 8, or any number), and ROBOT HELPERS for two robots on each team (their points count too).
    The host's screen shows a 4-letter **game code**.
 2. The others tap **JOIN A GAME**:
-   - in a browser, type the game code (this needs internet on every device);
-   - in the app on the same Wi-Fi, tap the host's game in the list (no internet needed), or type the game code.
+   - **in a browser on the same Wi-Fi as a host with the app** (the sure way): open the address shown on the host's screen after
+     HOST A GAME, like `http://192.168.1.20:47800`, type a name and tap JOIN A GAME. The game comes straight from the host's phone:
+     no internet, no code, and always the same version;
+   - in the app on the same Wi-Fi, tap the host's game in the list (no internet needed), or type the game code;
+   - from a browser anywhere else, type the game code. This needs internet, and some home and mobile networks block it;
+     the game then says so on both screens.
 3. The host taps **START**. Friends can also join a game that has already started.
 
 Everyone needs v1.0.18 or newer (the version with the bigger maps). An older app can't join a newer one, and the game says to update it.
 
 On Android 17 and newer the app asks once to allow *Nearby devices*: tap **Allow**, or the phones can't find each other on the Wi-Fi.
 Game codes use the free [PeerJS](https://peerjs.com/) service to connect devices; the game itself then goes directly between them.
+There is no relay server, so a code can't work when the two networks don't let devices link up directly.
 
 ## Hide and seek (Sorok-Sorok)
 
@@ -176,7 +181,9 @@ Kali pertama dibuka, permainan guna Bahasa Melayu.
   Gaya kamu disimpan dalam telefon, dan kawan-kawan nampak gaya kamu bila main bersama.
 - **MAIN DENGAN KAWAN**: satu pemain tekan **BUKA PERMAINAN** dan pilih **PASUKAN LAWAN ROBOT** (semua sama-sama lawan robot) atau
   **PASUKAN LAWAN PASUKAN** (merah lawan biru). Skrin hos tunjuk **kod permainan** 4 huruf. Kawan-kawan tekan **SERTAI PERMAINAN**:
-  dalam aplikasi, tekan permainan hos dalam senarai Wi-Fi, atau taip kod permainan (dalam pelayar, perlu internet). Hos tekan **MULA**.
+  dalam aplikasi, tekan permainan hos dalam senarai Wi-Fi, atau taip kod permainan. Hos tekan **MULA**.
+  **Kawan yang guna pelayar**: guna Wi-Fi yang sama dan buka alamat di skrin hos, contohnya `http://192.168.1.20:47800`. Tak perlu
+  internet atau kod. Kod permainan dalam pelayar perlu internet, dan sesetengah rangkaian menyekatnya.
   Semua telefon perlu versi v1.0.18 atau lebih baharu (versi peta besar).
 
 ### Sorok-Sorok
@@ -213,6 +220,8 @@ Atau main dalam pelayar: **https://roslimukhriz207-ai.github.io/perang-robot-kot
 - `android/` wraps `web/` into an Android app with [Capacitor](https://capacitorjs.com/).
   `LanCore.java` and `LanNetPlugin.java` are the small network helper for playing with friends: the host phone listens
   on TCP port 47800 and announces its game on UDP port 47801; the game talks to it as `Capacitor.Plugins.LanNet`.
+  `LanWeb.java` answers browsers on the same port while a game is hosted: it hands out the game's own files (nothing else on the
+  phone) and carries the game's messages over a WebSocket.
   The host runs the robots and the score; each phone moves its own player and sends where it is.
 - Every push to `main` makes GitHub build a new APK (`.github/workflows/android.yml`) and put it on the
   Releases page, and update the web version on GitHub Pages (`.github/workflows/pages.yml`).

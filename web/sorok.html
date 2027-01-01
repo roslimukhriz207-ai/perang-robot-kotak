@@ -78,7 +78,8 @@ table.sc td:last-child{text-align:right;color:var(--accent)}
 #banner{position:absolute;left:0;right:0;top:24vh;text-align:center;font-size:clamp(20px,min(5vw,8vh),72px);color:var(--accent);opacity:0;transition:opacity .35s}
 #banner.on{opacity:1}
 #banner small{display:block;font-size:.34em;color:#fff;margin-top:1em;line-height:1.6}
-#toast{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);background:var(--panel);padding:12px 18px;font-size:clamp(10px,min(1.3vw,2.2vh),17px);border:3px solid #000;opacity:0;transition:opacity .4s;width:max-content;max-width:min(92vw,860px);text-align:center;line-height:1.7}
+/* on top of every screen: the join screens need it most */
+#toast{position:fixed;z-index:60;pointer-events:none;left:50%;bottom:16vh;transform:translateX(-50%);background:rgba(14,22,32,.94);padding:12px 18px;font-size:clamp(10px,min(1.3vw,2.2vh),17px);border:3px solid #000;opacity:0;transition:opacity .4s;width:max-content;max-width:min(92vw,860px);text-align:center;line-height:1.7}
 #toast.on{opacity:1}
 #arrow{position:absolute;left:50%;top:44%;width:0;height:0;font-size:clamp(50px,8vw,100px);color:var(--accent);text-shadow:4px 4px 0 #000;opacity:0;transition:opacity .3s}
 #arrow.on{opacity:1}
@@ -122,7 +123,6 @@ body.touch #keys{display:none}
   <div id="arrow"><span>&#11014;</span></div>
   <div id="banner" class="sh"></div>
   <div id="keys" class="sh"></div>
-  <div id="toast" class="sh"></div>
 </div>
 <div id="touch" class="hide">
   <div id="stick"><div id="knob"></div><span data-ms="JALAN" data-en="MOVE"></span></div>
@@ -245,11 +245,12 @@ body.touch #keys{display:none}
     <div id="mpFind" class="hide">
       <p class="sub sh" id="mpFindTxt"></p>
       <div id="mpList" class="row" style="flex-direction:column"></div>
-      <div class="row opt"><label for="mpCode" id="mpCodeLbl"></label><input id="mpCode" class="nm" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15"><button id="mpGo" data-ms="MASUK" data-en="JOIN"></button></div>
+      <div class="row opt" id="mpCodeRow"><label for="mpCode" id="mpCodeLbl"></label><input id="mpCode" class="nm" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15"><button id="mpGo" data-ms="MASUK" data-en="JOIN"></button></div>
       <div class="row"><button class="btn grey" id="mpBack2" data-ms="KEMBALI" data-en="BACK"></button></div>
     </div>
     <div id="mpLobby" class="hide">
       <p class="sub sh" id="mpInfo"></p>
+      <p class="note hide" id="mpWeb" style="margin-top:.6em"><span id="mpWebT"></span><b id="mpWebA" style="display:block;font-weight:400;font-size:1.5em;color:#ffcf2e;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere"></b></p>
       <div class="row opt"><span data-ms="Tempat:" data-en="Place:"></span><button id="mpMPrev" aria-label="&lt;">&#9664;</button><span id="mpMName" class="mname"></span><button id="mpMNext" aria-label="&gt;">&#9654;</button>
         <span data-ms="Robot sorok:" data-en="Robot hiders:"></span><button id="mpBots">1</button></div>
       <div class="plist" id="mpPlayers"></div>
@@ -259,6 +260,7 @@ body.touch #keys{display:none}
   </div>
 </div>
 
+<div id="toast" class="sh" role="status"></div>
 <script src="peerjs.min.js"></script>
 <script src="three.min.js"></script>
 <script>
@@ -1400,7 +1402,7 @@ function menuCamera(dt) {
 /* ---------------- screen messages ---------------- */
 let bannerTO = 0, toastTO = 0;
 function banner(html, small = '', ms = 2000) { const b = $('banner'); b.innerHTML = html + (small ? `<small>${small}</small>` : ''); b.classList.add('on'); clearTimeout(bannerTO); bannerTO = setTimeout(() => b.classList.remove('on'), ms); }
-function toast(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(toastTO); toastTO = setTimeout(() => t.classList.remove('on'), 2800); }
+function toast(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(toastTO); toastTO = setTimeout(() => t.classList.remove('on'), Math.min(9000, Math.max(2800, 1000 + txt.length * 60))); }
 function updateButtons() {
   const play = state === 'play';
   $('hud').classList.toggle('hide', !play && state !== 'pause');
@@ -1539,8 +1541,33 @@ on('scNext', () => scoreNext()); on('scEnd', () => scoreEnd());
 /* ---------------- friends on their own phones ---------------- */
 // Same two ways as Perang Robot Kotak: the app's Wi-Fi helper (LanNet) and 4-letter game codes (PeerJS), in one game.
 // The host runs the round: the clock, the robot hiders and who is found. Every phone moves its own player.
-const LAN = window.__soLan || (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanNet) || null;
-const RTC = makeRtc();
+// Opened from the host phone's own address (http://192.168.x.x:47800, see LanWeb.java): the game files came from that phone,
+// and this browser talks to it straight over the Wi-Fi. No internet and no game code needed, and always the same version.
+const WIFI = location.protocol === 'http:' && /[?&]wifi=1/.test(location.search);
+function wifiLink() {
+  const L = {}, emit = (n, d) => (L[n] || []).forEach(f => { try { f(d); } catch (e) { } });
+  let ws = null;
+  return {
+    addListener(n, f) { (L[n] = L[n] || []).push(f); },
+    permission: async () => ({ granted: true }), discover: async () => { }, beacon: async () => { }, kick: async () => { },
+    host: () => Promise.reject(new Error('a browser cannot host on the Wi-Fi')),
+    join() {
+      return new Promise((res, rej) => {
+        if (ws) { ws.onclose = null; ws.close(); }
+        const s = ws = new WebSocket('ws://' + location.host + '/ws'), to = setTimeout(() => s.close(), 8000); let ok = false;
+        s.onopen = () => { ok = true; clearTimeout(to); res(); };
+        s.onmessage = e => { if (typeof e.data === 'string') emit('msg', { from: 0, data: e.data }); };
+        s.onclose = () => { clearTimeout(to); if (ws === s) ws = null; if (ok) emit('closed', {}); else rej(new Error('closed')); };
+      });
+    },
+    async send({ data }) { if (ws && ws.readyState === 1) ws.send(data); },
+    async stop() { const s = ws; ws = null; if (s) { s.onclose = null; s.close(); } },
+  };
+}
+const LAN = window.__soLan || (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LanNet) || (WIFI ? wifiLink() : null);
+// servers that help two devices find a direct way to each other (the ones built into PeerJS for relaying no longer exist)
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+const RTC = WIFI ? null : makeRtc();
 function makeRtc() {
   const P = window.Peer;
   if (typeof P !== 'function' || !(window.RTCPeerConnection || window.webkitRTCPeerConnection)) return null;
@@ -1578,7 +1605,7 @@ function makeRtc() {
         let tries = 0;
         const attempt = () => {
           code = Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
-          const p = new P(PRE + code, { debug: 0 }); peer = p; let opened = false;
+          const p = new P(PRE + code, { debug: 0, config: ICE }); peer = p; let opened = false;
           const to = setTimeout(() => { if (!opened) { try { p.destroy(); } catch (e) { } rej(new Error('timeout')); } }, 12000);
           p.on('open', () => { opened = true; clearTimeout(to); res({ code }); });
           p.on('error', e => { if (opened) return; clearTimeout(to); try { p.destroy(); } catch (er) { } if (e && e.type === 'unavailable-id' && ++tries < 6) attempt(); else rej(e || new Error('error')); });
@@ -1586,9 +1613,11 @@ function makeRtc() {
           p.on('disconnected', () => { if (peer === p && !p.destroyed) setTimeout(() => { try { if (peer === p && !p.destroyed) p.reconnect(); } catch (e) { } }, 2000); });
           p.on('connection', c => {
             if (peer !== p) { try { c.close(); } catch (e) { } return; }
-            const id = next++;
-            c.on('open', () => { conns.set(id, c); emit('peer', { id, ev: 'join' }); });
-            c.on('close', () => { if (conns.delete(id)) emit('peer', { id, ev: 'leave' }); });
+            const id = next++; let linked = false;
+            // a friend typed the code, but the two devices can't reach each other on this network: tell the host
+            const blocked = () => { if (linked) return; linked = true; clearTimeout(bt); if (peer === p) emit('blocked', {}); }, bt = setTimeout(blocked, 13000);
+            c.on('open', () => { linked = true; clearTimeout(bt); conns.set(id, c); emit('peer', { id, ev: 'join' }); });
+            c.on('close', () => { blocked(); if (conns.delete(id)) emit('peer', { id, ev: 'leave' }); });
             wire(c, id);
           });
         };
@@ -1598,15 +1627,15 @@ function makeRtc() {
     join({ code: cd }) {
       api.stop();
       return new Promise((res, rej) => {
-        const p = new P({ debug: 0 }); peer = p; let done = false;
+        const p = new P({ debug: 0, config: ICE }); peer = p; let done = false, found = false;
         const fail = e => { if (done) return; done = true; clearTimeout(to); try { p.destroy(); } catch (er) { } if (peer === p) peer = null; rej(e || new Error('error')); };
-        const to = setTimeout(() => fail(new Error('timeout')), 15000);
+        const no = type => Object.assign(new Error(type), { type }), to = setTimeout(() => fail(no(found ? 'blocked' : 'timeout')), 15000);
         p.on('error', e => fail(e));
         p.on('open', () => {
-          const c = p.connect(PRE + cd, { reliable: true, serialization: 'raw' });
+          found = true; const c = p.connect(PRE + cd, { reliable: true, serialization: 'raw' });
           wire(c, 0);
           c.on('open', () => { if (done) return; done = true; clearTimeout(to); hostConn = c; res(); });
-          c.on('close', () => { if (hostConn === c) { hostConn = null; emit('closed', {}); } });
+          c.on('close', () => { if (!done) fail(no('blocked')); else if (hostConn === c) { hostConn = null; emit('closed', {}); } });
         });
       });
     },
@@ -1643,15 +1672,16 @@ function openMp() {
   if (!placeOpen(placeI)) return lockedToast();
   state = 'mp'; show('mp'); showPanel('mpStart');
   if (!$('mpName').value) { let n = ''; try { n = localStorage.getItem('blockbattle.name') || ''; } catch (e) { } $('mpName').value = cleanName(n) || L('PEMAIN', 'PLAYER'); }
-  $('mpHost').disabled = $('mpJoin').disabled = !LAN && !RTC;
-  $('mpNote').textContent = LAN ? L('Semua telefon guna Wi-Fi yang sama (atau hotspot satu telefon). Kawan yang main di pelayar web masuk dengan kod permainan.', "Put every phone on the same Wi-Fi (or one phone's hotspot). Friends playing in a web browser join with the game code.")
+  $('mpHost').disabled = $('mpJoin').disabled = !LAN && !RTC; $('mpHost').classList.toggle('hide', WIFI);
+  $('mpNote').textContent = WIFI ? L('Permainan ini datang dari telefon kawan kamu. Tak perlu internet. Taip nama, kemudian tekan MASUK PERMAINAN.', "This game came from your friend's phone. No internet needed. Type your name, then tap JOIN A GAME.")
+    : LAN ? L('Semua telefon guna Wi-Fi yang sama (atau hotspot satu telefon). Kawan yang guna pelayar web buka alamat yang keluar selepas kamu tekan BUKA PERMAINAN.', "Put every phone on the same Wi-Fi (or one phone's hotspot). A friend with a web browser opens the address shown after you tap OPEN A GAME.")
     : RTC ? L('Semua perlu internet. Telefon yang buka permainan dapat kod 4 huruf; kawan taip kod itu di MASUK PERMAINAN.', 'Everyone needs internet. The phone that opens the game gets a 4-letter code; friends type it in JOIN A GAME.')
     : L('Main dengan kawan perlukan pelayar yang lebih baharu, atau aplikasi Android Perang Robot Kotak.', 'Playing with friends needs a newer browser, or the Perang Robot Kotak Android app.');
 }
 let lanPerm = false;
 async function lanReady() {
   if (!LAN && !RTC) return false;
-  if (!net.listening) { net.listening = true; for (const X of [LAN, RTC]) if (X) { X.addListener('peer', d => onPeer(d)); X.addListener('msg', d => onMsg(d)); X.addListener('closed', () => onClosed()); X.addListener('found', d => onFound(d)); } }
+  if (!net.listening) { net.listening = true; for (const X of [LAN, RTC]) if (X) { X.addListener('peer', d => onPeer(d)); X.addListener('msg', d => onMsg(d)); X.addListener('closed', () => onClosed()); X.addListener('found', d => onFound(d)); X.addListener('blocked', () => onBlocked()); } }
   if (lanPerm || !LAN) return true;
   try { const r = await lanCall('permission'); if (r && r.granted === false) { toast(L('Benarkan "Peranti berdekatan" untuk Perang Robot Kotak dalam Tetapan telefon, kemudian cuba lagi.', 'Allow "Nearby devices" for Perang Robot Kotak in the phone Settings, then try again.')); return false; } } catch (e) { }
   lanPerm = true; return true;
@@ -1660,8 +1690,8 @@ function beacon() { if (net.role === 'host' && LAN) lanCall('beacon', { info: JS
 function saveName() { try { localStorage.setItem('blockbattle.name', myName()); } catch (e) { } }
 async function mpHost() {
   saveName(); if (!(await lanReady())) return;
-  let lanOk = false; net.ips = []; net.code = ''; net.codeState = RTC ? 'wait' : 'none';
-  if (LAN) try { const r = await lanCall('host'); net.ips = (r && r.ips) || []; lanOk = true; } catch (e) { }
+  let lanOk = false; net.port = 0; net.ips = []; net.code = ''; net.codeState = RTC ? 'wait' : 'none';
+  if (LAN) try { const r = await lanCall('host'); net.ips = (r && r.ips) || []; net.port = (r && r.port) | 0; lanOk = true; } catch (e) { }
   if (!lanOk && !RTC) { toast(L('Tak dapat buka permainan. Wi-Fi sudah buka?', 'Could not open a game. Is Wi-Fi on?')); return; }
   net.role = 'host'; net.id = 0; net.inGame = false; net.round = 0;
   net.roster = [{ id: 0, name: myName(), look: loadLook(), pts: 0, silent: 0 }];
@@ -1669,8 +1699,17 @@ async function mpHost() {
   if (RTC) rtcCall('host').then(r => { if (net.role !== 'host') return; net.code = r.code; net.codeState = 'ok'; renderLobby(); })
     .catch(() => { if (net.role !== 'host') return; net.codeState = 'fail'; renderLobby(); if (!lanOk) toast(L('Tak dapat kod permainan. Internet sudah buka?', 'Could not get a game code. Is the internet on?')); });
 }
+// the address a friend's browser opens to get the game from this phone ('' when this phone can't do that)
+const webAddr = () => net.port && net.ips.length ? 'http://' + net.ips[0] + ':' + net.port : '';
+// host: someone typed the code but the network doesn't let the two devices link up
+function onBlocked() {
+  if (net.role !== 'host') return;
+  toast(webAddr() ? L(`Kawan sudah taip kod, tetapi rangkaian ini menyekatnya. Guna Wi-Fi yang sama, buka ${webAddr()} dalam pelayar mereka.`, `A friend typed the code, but this network blocks that way in. On the same Wi-Fi, open ${webAddr()} in their browser instead.`)
+    : L('Kawan sudah taip kod, tetapi rangkaian ini menyekatnya. Guna Wi-Fi yang sama pada kedua-dua peranti.', 'A friend typed the code, but this network blocks that way in. Put both devices on the same Wi-Fi.'));
+}
 async function mpFind() {
   saveName(); if (!(await lanReady())) return;
+  if (WIFI) { showPanel('mpFind'); $('mpList').classList.add('hide'); $('mpCodeRow').classList.add('hide'); return joinCode(location.hostname); } // straight to the phone this page came from
   net.found.clear(); renderFound(); showPanel('mpFind'); $('mpCode').value = '';
   $('mpCodeLbl').textContent = LAN ? L('Atau taip kod permainan:', 'Or type the game code:') : L('Taip kod dari skrin kawan:', "Type the code from your friend's screen:");
   $('mpList').classList.toggle('hide', !LAN);
@@ -1686,12 +1725,15 @@ async function joinCode(code) {
   try { if (isIp) await lanCall('join', { ip: code }); else await rtcCall('join', { code }); }
   catch (e) {
     net.joining = false; renderFound();
+    if (net.role !== 'solo' || state !== 'mp' || net.panel !== 'mpFind') return; // pressed BACK while joining
+    if (WIFI) showPanel('mpStart');
     toast(isIp ? L('Tak sampai ke permainan itu. Kedua-dua telefon di Wi-Fi yang sama?', 'Could not reach that game. Are both phones on the same Wi-Fi?')
-      : e && e.type === 'peer-unavailable' ? L(`Tiada permainan dengan kod ${code}.`, `No game with code ${code}.`) : L('Tak dapat sambung. Internet sudah buka?', 'Could not connect. Is the internet on?'));
+      : e && e.type === 'peer-unavailable' ? L(`Tiada permainan dengan kod ${code}.`, `No game with code ${code}.`) : e && e.type === 'blocked' ? L('Permainan dijumpai, tetapi rangkaian ini menyekat sambungan. Guna Wi-Fi yang sama, kemudian buka alamat di skrin kawan (ia bermula dengan http://).', "Found the game, but this network blocks the link. Use the same Wi-Fi, then open the address shown on your friend's screen (it starts with http://).")
+      : L('Tak dapat sambung. Internet sudah buka?', 'Could not connect. Is the internet on?'));
     if (LAN) lanCall('discover', { on: true }).catch(() => { }); return;
   }
   net.joining = false;
-  if (net.role !== 'solo' || state !== 'mp') { netStop(); return; }
+  if (net.role !== 'solo' || state !== 'mp' || net.panel !== 'mpFind') { netStop(); return; }
   net.via = isIp ? 'lan' : 'rtc'; net.role = 'client'; net.id = -1; net.inGame = false; net.roster = []; net.hostName = ''; net.silent = 0;
   sendHost({ t: 'hello', k: 'sorok', name: myName(), look: loadLook() });
   showPanel('mpLobby'); renderLobby();
@@ -1705,7 +1747,7 @@ function renderFound() {
     b.textContent = L(`Permainan ${g.n}`, `${g.n}'s game`) + ' \u00b7 ' + L(`${g.c} pemain`, `${g.c} players`);
     b.addEventListener('click', () => joinCode(ip)); list.appendChild(b);
   }
-  $('mpFindTxt').textContent = net.found.size ? L('Tekan permainan untuk masuk:', 'Tap a game to join it:') : LAN ? L('Mencari permainan di Wi-Fi ini...', 'Looking for games on this Wi-Fi...') : '';
+  if (!net.joining) $('mpFindTxt').textContent = net.found.size ? L('Tekan permainan untuk masuk:', 'Tap a game to join it:') : LAN ? L('Mencari permainan di Wi-Fi ini...', 'Looking for games on this Wi-Fi...') : '';
 }
 function onFound(d) {
   if (net.role !== 'solo' || net.panel !== 'mpFind' || !d || !d.ip) return;
@@ -1736,6 +1778,8 @@ function renderLobby() {
   const hn = net.roster[0] ? net.roster[0].name : '';
   $('mpInfo').textContent = host ? code + ' ' + (LAN && net.ips.length ? L(`Kawan tekan MASUK PERMAINAN dan pilih permainan ${hn}${net.codeState === 'ok' ? ', atau taip kod' : ''}.`, `Friends tap JOIN A GAME and pick ${hn}'s game${net.codeState === 'ok' ? ' or type the code' : ''}.`) : L('Kawan tekan MASUK PERMAINAN dan taip kod.', 'Friends tap JOIN A GAME and type the code.'))
     : hn ? L(`Kamu dalam permainan ${hn}. Tunggu ${hn} tekan MULA...`, `You are in ${hn}'s game. Waiting for ${hn} to press START...`) : L('Sedang masuk...', 'Joining...');
+  $('mpWeb').classList.toggle('hide', !(host && net.port)); $('mpWebA').textContent = webAddr();
+  $('mpWebT').textContent = webAddr() ? L('Tiada aplikasi? Guna Wi-Fi yang sama, buka alamat ini dalam pelayar:', 'No app? On the same Wi-Fi, open this in a browser:') : L('Telefon ini tiada Wi-Fi. Buka Wi-Fi dan buka permainan semula supaya kawan berdekatan boleh masuk.', 'This phone is not on Wi-Fi. Turn Wi-Fi on and open the game again, so friends nearby can join.');
   $('mpMName').textContent = placeName(PLACE); $('mpBots').textContent = net.bots;
   for (const id of ['mpMPrev', 'mpMNext', 'mpBots']) $(id).disabled = !host;
   $('mpGoGame').classList.toggle('hide', !host);
@@ -1947,6 +1991,7 @@ if (/[?&]sotest/.test(location.search)) window.__so = { game, net, onMsg, acts: 
 loadPlace(placeI); applyLang();
 if (matchMedia('(pointer: coarse)').matches) setTouch(true);
 goHome();
+if (WIFI) openMp(); // came to play with the phone that handed out this page
 requestAnimationFrame(frame);
 }
 </script>
