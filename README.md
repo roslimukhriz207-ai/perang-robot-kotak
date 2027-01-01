@@ -3,8 +3,10 @@
 # Perang Robot Kotak
 
 A blocky first-person game: walk around a pixel-art block world, blast waves of cartoon robots
-(they burst into little cubes) and stack blocks to build cover. Every 5th wave brings a boss robot.
+(they burst into little cubes) and stack blocks to build cover. Six weapons to switch between. Every wave brings more robots than
+the last, with no end, and every 5th wave brings boss robots.
 Made to be friendly for young players: easy mode, slow robot shots you can dodge, aim help and hearts that refill.
+For older players, HARD mode has robots that work as a team.
 
 ![Perang Robot Kotak screenshot](docs/screenshot.png)
 
@@ -14,22 +16,48 @@ Made to be friendly for young players: easy mode, slow robot shots you can dodge
 
 The game is in **Bahasa Melayu** and **English**. On the menu, tap **BAHASA MELAYU** or **ENGLISH**; the choice is saved on the
 device. A new install starts in Bahasa Melayu. When you play with friends, everyone sees the game messages in their own language.
-Friends still on v1.0.13 or older can play in the same game; their game stays in English.
 
 Made by Muhammad Morris Banyang in Kajang, Selangor, Malaysia.
 
 ## Maps
 
-Pick a map on the menu with the arrow buttons (controller: LB / RB, keyboard: M). You start at your base at one end;
-the robots come from their base at the other end and find their way through doors, alleys and tunnels.
+Pick a map on the menu with the arrow buttons (controller: LB / RB, keyboard: M). Every map is 98 x 98 blocks: the town in the
+middle has gates on every side, and new outskirts spread all around it. You start at your base on one side; the robots come in from
+their bases and entry points all around, and find their way through gates, doors, alleys and tunnels.
 
 | Map | What it is |
 |---|---|
-| Meadow | rolling hills and trees, a new shape every game |
-| Sand Town | desert town with tunnels, a long middle street, arches, rooftops and painted A and B zones |
-| Container Docks | sunset port with stacked shipping containers, a crane, a warehouse robot base and a metal catwalk |
-| Snow Fort | stone fort on snowy hills with four gates, walls and stairs to climb, corner towers and falling snow |
-| Old Village | cobbled streets, tiled roofs, a church bell tower, market stalls and a fountain in the square |
+| Meadow | rolling hills and woods, a new shape every game; robots come from every side |
+| Sand Town | desert town with tunnels, a long middle street, arches, rooftops and painted A and B zones; dunes, old ruins and two oases around it |
+| Container Docks | sunset port with stacked shipping containers, a crane and a warehouse; more container yards, two big sheds and the harbour water with piers |
+| Snow Fort | stone fort on snowy hills with four gates and corner towers; pine woods, stone huts and four lookout towers to climb, with falling snow |
+| Old Village | cobbled streets, tiled roofs, a church bell tower, market stalls and a fountain; farms, barns, orchards and a windmill around it |
+
+## Levels
+
+- **EASY**: slow robots, slow shots, strong aim help. Good for young players.
+- **NORMAL**: faster robots and shots.
+- **HARD**: robots work as a team. Each one has a job, shown by the light on its antenna: **red** rushes straight at you,
+  **green** sneaks round to your side or back, **blue** is a sharpshooter that stays back, hides behind cover and peeks out to shoot.
+  They aim where you are running, may jump aside when you aim at them, duck for cover when hit, and lob bombs if you hide behind a wall
+  (a bomb breaks weak blocks, like the ones you build).
+
+Waves keep growing on every level: each wave has more robots than the one before, with no top limit. More of them come onto the
+field at once as the waves go up; if the phone starts to struggle, new robots wait at the edge until some are blasted, so the game stays smooth.
+
+## Weapons
+
+Switch weapons any time: phone **SWAP**, controller **Y** (next) / **X** (back), keyboard **1** to **6**, **Q** or the mouse wheel,
+TV remote **4** or **CH+** / **CH-**. The weapon bar shows which one you hold.
+
+| Weapon | What it does |
+|---|---|
+| Blaster | the trusty all-rounder |
+| Rapid | fires very fast; hold it too long and it gets too hot, so let it cool |
+| Scatter | seven shots at once, strong up close |
+| Long Shot | zooms in, reaches far and goes through up to three robots |
+| Bomb | lobs a bomb that bursts where it lands, hitting every robot nearby and breaking weak blocks |
+| Zapper | lightning that jumps from robot to robot |
 
 ## Change your look
 
@@ -39,8 +67,7 @@ a hat (cap, crown, helmet, beanie, party hat or robot antenna) and something on 
 Tap **SURPRISE ME!** for a random look. Your look is saved on the device and your blaster arm wears your shirt colour.
 
 When you play with friends, everyone sees each other's look. In TEAM VS TEAM each player also wears a red or blue team vest and
-armbands, so teams are easy to tell apart. Robots keep their usual look. Friends still on v1.0.11 or older can play in the same game;
-they show the old plain look, and they see everyone else that way too.
+armbands, so teams are easy to tell apart. Robots keep their usual look.
 
 ## Play with friends
 
@@ -56,6 +83,8 @@ and app and browser players can be in the same game.
    - in a browser, type the game code (this needs internet on every device);
    - in the app on the same Wi-Fi, tap the host's game in the list (no internet needed), or type the game code.
 3. The host taps **START**. Friends can also join a game that has already started.
+
+Everyone needs v1.0.18 or newer (the version with the bigger maps). An older app can't join a newer one, and the game says to update it.
 
 On Android 17 and newer the app asks once to allow *Nearby devices*: tap **Allow**, or the phones can't find each other on the Wi-Fi.
 Game codes use the free [PeerJS](https://peerjs.com/) service to connect devices; the game itself then goes directly between them.
@@ -114,6 +143,8 @@ The browser version used to be at `roslimukhriz207-ai.github.io/block-battle/`. 
 | Blast | FIRE (hold, slide to aim) | RT / R1 | OK | left click |
 | Build a block | BUILD | LT / L1 | red or 1 | right click / E |
 | Jump | JUMP | A | green or 2 | Space |
+| Change weapon | SWAP | Y / X | 4, CH+ / CH- | 1 to 6, Q, mouse wheel |
+| Turn around | | | yellow or 3 | |
 | Pause | II or phone Back | Start | Back or 0 | Esc |
 
 A Bluetooth game controller paired with the phone also works inside the app.
@@ -123,7 +154,8 @@ A Bluetooth game controller paired with the phone also works inside the app.
 Dibuat oleh Muhammad Morris Banyang di Kajang, Selangor, Malaysia.
 
 **Perang Robot Kotak** ialah permainan tembak robot dalam dunia blok, dilihat dari mata pemain sendiri. Berjalan dalam dunia blok,
-tembak gelombang robot kartun (robot pecah jadi kiub kecil) dan susun blok untuk berlindung. Setiap gelombang ke-5 ada robot bos.
+tembak gelombang robot kartun (robot pecah jadi kiub kecil) dan susun blok untuk berlindung. Ada enam senjata. Setiap gelombang ada lebih banyak robot daripada
+gelombang sebelumnya, tanpa had, dan setiap gelombang ke-5 ada robot bos.
 Permainan ini dibuat untuk pemain kecil: ada tahap MUDAH, tembakan robot perlahan dan boleh dielak, bantuan membidik dan hati yang penuh semula.
 
 **Tukar bahasa:** di menu utama, tekan **BAHASA MELAYU** atau **ENGLISH**. Pilihan itu disimpan dalam telefon.
@@ -131,7 +163,13 @@ Kali pertama dibuka, permainan guna Bahasa Melayu.
 
 ### Cara main
 
-- **MAIN**: main seorang diri melawan robot. Pilih **Peta** dengan butang anak panah, dan pilih **Tahap** MUDAH atau BIASA.
+- **MAIN**: main seorang diri melawan robot. Pilih **Peta** dengan butang anak panah, dan pilih **Tahap** MUDAH, BIASA atau SUSAH.
+  Setiap peta kini 98 x 98 blok: bandar lama di tengah, dengan pintu gerbang di setiap sisi dan kawasan baru di sekelilingnya.
+- **SUSAH**: robot bekerjasama. Lampu merah pada antena: robot meluru ke arah kamu. Hijau: menyelinap ke tepi atau belakang kamu.
+  Biru: penembak jitu yang duduk jauh dan menyorok di sebalik dinding. Robot juga mengelak bila dibidik dan membaling bom kalau kamu menyorok.
+- **Senjata**: tekan **TUKAR** di telefon (alat kawalan **Y** / **X**, papan kekunci **1** hingga **6** atau **Q**, remote TV **4**).
+  LASER, LASER LAJU (jangan tembak terlalu lama, nanti panas), SERAK (tujuh tembakan sekali gus), JARAK JAUH (zum dan tembus tiga robot),
+  BOM (meletup di tempat ia jatuh) dan KILAT (melompat dari robot ke robot).
 - **Di telefon**: seret ibu jari kiri untuk berjalan, seret ibu jari kanan untuk lihat sekeliling. Tekan lama **TEMBAK** untuk menembak,
   **LOMPAT** untuk melompat, **BINA** untuk buat blok dan **II** untuk rehat. Pusingkan telefon ke tepi supaya nampak lebih jelas.
 - **GAYA SAYA**: tukar warna baju, gambar pada baju, seluar, kulit, rambut, topi dan muka. Tekan **CUBA NASIB!** untuk gaya rawak.
@@ -139,7 +177,7 @@ Kali pertama dibuka, permainan guna Bahasa Melayu.
 - **MAIN DENGAN KAWAN**: satu pemain tekan **BUKA PERMAINAN** dan pilih **PASUKAN LAWAN ROBOT** (semua sama-sama lawan robot) atau
   **PASUKAN LAWAN PASUKAN** (merah lawan biru). Skrin hos tunjuk **kod permainan** 4 huruf. Kawan-kawan tekan **SERTAI PERMAINAN**:
   dalam aplikasi, tekan permainan hos dalam senarai Wi-Fi, atau taip kod permainan (dalam pelayar, perlu internet). Hos tekan **MULA**.
-  Kawan yang guna versi v1.0.13 atau lebih lama masih boleh main bersama; permainan mereka kekal dalam Bahasa Inggeris.
+  Semua telefon perlu versi v1.0.18 atau lebih baharu (versi peta besar).
 
 ### Sorok-Sorok
 

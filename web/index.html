@@ -48,7 +48,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #ouch.on{opacity:1;transition:none}
 #toast{position:absolute;left:50%;bottom:14vh;transform:translateX(-50%);background:var(--panel);padding:12px 18px;font-size:clamp(10px,1vw,16px);border:3px solid #000;opacity:0;transition:opacity .4s;width:max-content;max-width:min(92vw,900px);text-align:center;line-height:1.7}
 #toast.on{opacity:1}
-#keys{position:absolute;right:2vw;bottom:3vh;font-size:clamp(8px,.8vw,13px);line-height:2;text-align:right;opacity:.85}
+#keys{position:absolute;right:2vw;bottom:3vh;max-width:26vw;font-size:clamp(8px,.8vw,13px);line-height:2;text-align:right;opacity:.85}
 body.touch #keys{display:none}
 body.touch #top{top:calc(env(safe-area-inset-top) + 2vh);left:calc(env(safe-area-inset-left) + 2vw);right:calc(env(safe-area-inset-right) + 2vw)}
 body.touch #hearts{top:calc(env(safe-area-inset-top) + 2vh);bottom:auto}
@@ -63,17 +63,42 @@ body.touch #hearts{top:calc(env(safe-area-inset-top) + 2vh);bottom:auto}
 #tJump{right:calc(env(safe-area-inset-right) + 5vw + 126px);bottom:calc(env(safe-area-inset-bottom) + 5vh);background:rgba(43,178,76,.8)}
 #tBuild{right:calc(env(safe-area-inset-right) + 5vw + 16px);bottom:calc(env(safe-area-inset-bottom) + 7vh + 124px);background:rgba(170,128,76,.88)}
 #tPause{width:50px;height:50px;border-radius:8px;font-size:12px;left:calc(env(safe-area-inset-left) + 2vw);top:calc(env(safe-area-inset-top) + 2vh + 62px)}
+#tGun{right:calc(env(safe-area-inset-right) + 5vw + 120px);bottom:calc(env(safe-area-inset-bottom) + 7vh + 100px);background:rgba(50,60,80,.85);font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#tGun svg{width:40px;height:auto}
+/* weapons: a row of six at the bottom (at the top on a phone), the one in your hands is lit up */
+#wbar{position:absolute;left:50%;bottom:calc(3vh + clamp(30px,3.4vw,54px));transform:translateX(-50%);display:flex;gap:clamp(3px,.5vw,8px)}
+#wbar div{position:relative;width:clamp(34px,3.4vw,56px);height:clamp(28px,2.7vw,44px);background:rgba(14,22,32,.62);border:3px solid #000;display:grid;place-items:center}
+#wbar div.on{background:rgba(255,207,46,.92);transform:translateY(-4px)}
+#wbar div b{position:absolute;left:2px;top:1px;font-size:clamp(6px,.55vw,9px);font-weight:400;color:#fff;text-shadow:1px 1px 0 #000}
+#wbar svg{width:78%;height:auto;filter:drop-shadow(1px 1px 0 #000)}
+#wbar i{position:absolute;left:2px;right:2px;bottom:2px;height:4px;background:#000}
+#wbar i s{display:block;height:100%;width:0;background:#ff9a3a}
+#wbar i.hot s{background:#ff3030}
+#wname{position:absolute;left:0;right:0;bottom:calc(3vh + clamp(70px,7vw,112px));text-align:center;font-size:clamp(11px,1.3vw,20px);color:#fff;opacity:0;transition:opacity .4s}
+#wname.on{opacity:1;transition:none}
+body.touch #wbar{top:calc(env(safe-area-inset-top) + 2vh + clamp(30px,3.4vw,50px));bottom:auto}
+body.touch #wname{top:calc(env(safe-area-inset-top) + 2vh + clamp(70px,7vw,100px));bottom:auto}
+@media (orientation:portrait){body.touch #wbar{top:calc(env(safe-area-inset-top) + 2vh + 100px)}body.touch #wname{top:calc(env(safe-area-inset-top) + 2vh + 150px)}}
+#cross.wide{width:44px;height:44px;margin:-22px 0 0 -22px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.55)}
+#cross.wide::before,#cross.wide::after{display:none}
+#cross.thin::before{left:13px;width:2px}
+#cross.thin::after{top:13px;height:2px}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 38vmin,rgba(0,0,0,.55) 39vmin);opacity:0;transition:opacity .25s}
+#scope.on{opacity:1}
 </style>
 <div id="hud" class="hide">
+  <div id="scope"></div>
   <div id="top" class="sh">
     <div id="topL">WAVE <b>1</b><br>BOTS <b>0</b></div>
     <div id="topR" style="text-align:right">SCORE <b>0</b><br>BEST <b>0</b></div>
   </div>
   <div id="cross"></div>
   <div id="hitx"><i></i><i></i></div>
+  <div id="wbar"></div>
+  <div id="wname" class="sh"></div>
   <div id="hearts"></div>
   <div id="banner" class="sh"></div>
-  <div id="keys" class="sh">RT blast · LT build · A jump</div>
+  <div id="keys" class="sh">RT blast · LT build · A jump · Y weapon</div>
   <div id="ouch"></div>
   <div id="toast" class="sh"></div>
 </div>
@@ -82,6 +107,7 @@ body.touch #hearts{top:calc(env(safe-area-inset-top) + 2vh);bottom:auto}
   <button id="tFire" class="tb" data-t>FIRE</button>
   <button id="tJump" class="tb" data-t>JUMP</button>
   <button id="tBuild" class="tb" data-t>BUILD</button>
+  <button id="tGun" class="tb" aria-label="Change weapon" data-ta><span id="tGunIcon"></span><span data-t>SWAP</span></button>
   <button id="tPause" class="tb" aria-label="Pause" data-ta>II</button>
 </div>
 
@@ -131,6 +157,7 @@ h1 span{color:var(--accent)}
       <span data-t>Level:</span>
       <button id="dEasy" aria-pressed="true" data-t>EASY</button>
       <button id="dNorm" aria-pressed="false" data-t>NORMAL</button>
+      <button id="dHard" aria-pressed="false" data-t>HARD</button>
       <button id="rmt" aria-pressed="false">TV REMOTE: OFF</button>
       <button class="btn alt" id="fs" data-t>FULL SCREEN</button>
     </div>
@@ -143,19 +170,19 @@ h1 span{color:var(--accent)}
       <div class="tc"><h2 data-t>On a phone</h2>
         <p data-t><kbd>Left thumb</kbd> drag to walk</p><p data-t><kbd>Right thumb</kbd> drag to look around</p>
         <p data-t><kbd>FIRE</kbd> hold to blast, slide on it to aim</p><p data-t><kbd>JUMP</kbd> jump · <kbd>BUILD</kbd> make a block</p>
-        <p data-t><kbd>II</kbd> pause</p><p data-t>Turn the phone sideways for the best view.</p></div>
+        <p data-t><kbd>SWAP</kbd> change weapon · <kbd>II</kbd> pause</p><p data-t>Turn the phone sideways for the best view.</p></div>
       <div><h2 data-t>Controller</h2>
         <p data-t><kbd>Left stick</kbd> walk</p><p data-t><kbd>Right stick</kbd> look around</p>
         <p data-t><kbd>RT / R1</kbd> blast</p><p data-t><kbd>LT / L1</kbd> build a block</p>
-        <p data-t><kbd>A</kbd> jump · <kbd>X</kbd> level · <kbd>LB RB</kbd> map</p><p data-t><kbd>Y</kbd> play with friends · <kbd>Start</kbd> pause</p><p data-t><kbd>Back / Select</kbd> my look</p></div>
+        <p data-t><kbd>A</kbd> jump · <kbd>X</kbd> level · <kbd>LB RB</kbd> map</p><p data-t><kbd>X</kbd> <kbd>Y</kbd> change weapon while playing</p><p data-t><kbd>Y</kbd> play with friends · <kbd>Start</kbd> pause</p><p data-t><kbd>Back / Select</kbd> my look</p></div>
       <div><h2 data-t>Keyboard + mouse</h2>
         <p data-t><kbd>W A S D</kbd> walk · <kbd>Shift</kbd> run</p><p data-t><kbd>Mouse</kbd> look around</p>
         <p data-t><kbd>Left click</kbd> blast</p><p data-t><kbd>Right click / E</kbd> build a block</p>
-        <p data-t><kbd>Space</kbd> jump · <kbd>M</kbd> map</p><p data-t><kbd>Esc</kbd> pause · <kbd>L</kbd> my look</p></div>
+        <p data-t><kbd>Space</kbd> jump · <kbd>M</kbd> map</p><p data-t><kbd>1</kbd>-<kbd>6</kbd>, <kbd>Q</kbd> or <kbd>wheel</kbd> change weapon</p><p data-t><kbd>Esc</kbd> pause · <kbd>L</kbd> my look</p></div>
       <div><h2 data-t>TV remote</h2>
         <p data-t><kbd>&#9650; &#9660;</kbd> walk · <kbd>&#9664; &#9654;</kbd> turn</p><p data-t><kbd>OK</kbd> blast (aims up and down for you)</p>
         <p><span class="dot" style="background:#e3262f"></span><span data-t>or <kbd>1</kbd> build a block</span></p><p><span class="dot" style="background:#2bb24c"></span><span data-t>or <kbd>2</kbd> jump</span></p>
-        <p><span class="dot" style="background:#ffcf2e"></span><span data-t>or <kbd>3</kbd> turn around</span></p><p data-t><kbd>BACK</kbd> or <kbd>0</kbd> pause</p></div>
+        <p><span class="dot" style="background:#ffcf2e"></span><span data-t>or <kbd>3</kbd> turn around</span></p><p data-t><kbd>4</kbd> or <kbd>CH+</kbd> change weapon</p><p data-t><kbd>BACK</kbd> or <kbd>0</kbd> pause</p></div>
     </div>
     <p class="note" id="padnote">Using the TV remote? Switch TV REMOTE on, then press OK on PLAY. Using a controller? Turn it on and press any button. Click once or press a key to switch the sound on.</p>
   </div>
@@ -242,7 +269,7 @@ h1 span{color:var(--accent)}
       <p class="sub sh" id="mpInfo"></p>
       <div class="row diff"><span data-t>Game:</span><button id="mpCoop" aria-pressed="true" data-t>TEAM VS BOTS</button><button id="mpTvt" aria-pressed="false" data-t>TEAM VS TEAM</button></div>
       <div class="row diff"><span data-t>Map:</span><button id="mpMPrev" aria-label="Previous map" data-ta>&#9664;</button><span id="mpMName" class="mname">MEADOW</span><button id="mpMNext" aria-label="Next map" data-ta>&#9654;</button></div>
-      <div class="row diff"><span data-t>Level:</span><button id="mpEasy" aria-pressed="true" data-t>EASY</button><button id="mpNorm" aria-pressed="false" data-t>NORMAL</button><button id="mpHelp" aria-pressed="false" class="hide">ROBOT HELPERS: OFF</button></div>
+      <div class="row diff"><span data-t>Level:</span><button id="mpEasy" aria-pressed="true" data-t>EASY</button><button id="mpNorm" aria-pressed="false" data-t>NORMAL</button><button id="mpHard" aria-pressed="false" data-t>HARD</button><button id="mpHelp" aria-pressed="false" class="hide">ROBOT HELPERS: OFF</button></div>
       <div class="row diff hide" id="mpTvtRow"><span data-t>Round:</span><button id="mpTime">10 MINUTES</button><span data-t>Per team:</span><button id="mpCap">ANY NUMBER</button></div>
       <div id="mpPlayers" class="teams"></div>
       <div class="row"><button class="btn" id="mpGoGame"><span class="pad">A</span><span data-t>START</span></button><button class="btn alt" id="mpTeam" data-t>SWITCH TEAM</button><button class="btn alt" id="mpLeave" data-t>LEAVE</button></div>
@@ -276,7 +303,16 @@ const TR = [
   ['<kbd>Right thumb</kbd> drag to look around', '<kbd>Ibu jari kanan</kbd> seret untuk lihat sekeliling'],
   ['<kbd>FIRE</kbd> hold to blast, slide on it to aim', '<kbd>TEMBAK</kbd> tekan lama untuk menembak, gerakkan jari untuk membidik'],
   ['<kbd>JUMP</kbd> jump · <kbd>BUILD</kbd> make a block', '<kbd>LOMPAT</kbd> melompat · <kbd>BINA</kbd> buat blok'],
-  ['<kbd>II</kbd> pause', '<kbd>II</kbd> rehat'],
+  ['<kbd>SWAP</kbd> change weapon · <kbd>II</kbd> pause', '<kbd>TUKAR</kbd> tukar senjata · <kbd>II</kbd> rehat'],
+  ['<kbd>X</kbd> <kbd>Y</kbd> change weapon while playing', '<kbd>X</kbd> <kbd>Y</kbd> tukar senjata semasa main'],
+  ['<kbd>1</kbd>-<kbd>6</kbd>, <kbd>Q</kbd> or <kbd>wheel</kbd> change weapon', '<kbd>1</kbd>-<kbd>6</kbd>, <kbd>Q</kbd> atau <kbd>roda tetikus</kbd> tukar senjata'],
+  ['<kbd>4</kbd> or <kbd>CH+</kbd> change weapon', '<kbd>4</kbd> atau <kbd>CH+</kbd> tukar senjata'],
+  ['HARD', 'SUSAH'], ['SWAP', 'TUKAR'], ['Change weapon', 'Tukar senjata'],
+  ['BLASTER', 'LASER'], ['RAPID', 'LASER LAJU'], ['SCATTER', 'SERAK'], ['LONG SHOT', 'JARAK JAUH'], ['BOMB', 'BOM'], ['ZAPPER', 'KILAT'],
+  ['TOO HOT! WAIT A MOMENT', 'PANAS SANGAT! TUNGGU SEKEJAP'],
+  ['{0} BIG BOSS BOTS ARE COMING!', '{0} ROBOT BOS BESAR SEDANG DATANG!'],
+  ['Update Perang Robot Kotak on this phone to play with this friend.', 'Kemas kini Perang Robot Kotak di telefon ini untuk main dengan kawan ini.'],
+  ['The host has an older Perang Robot Kotak. Update the app on the host phone.', 'Perang Robot Kotak di telefon hos versi lama. Kemas kini aplikasi di telefon hos.'],
   ['Turn the phone sideways for the best view.', 'Pusingkan telefon ke tepi supaya nampak lebih jelas.'],
   ['Controller', 'Alat kawalan'],
   ['<kbd>Left stick</kbd> walk', '<kbd>Stik kiri</kbd> berjalan'], ['<kbd>Right stick</kbd> look around', '<kbd>Stik kanan</kbd> lihat sekeliling'],
@@ -306,8 +342,8 @@ const TR = [
   ['MOVE', 'GERAK'], ['FIRE', 'TEMBAK'], ['JUMP', 'LOMPAT'], ['BUILD', 'BINA'], ['Pause', 'Rehat'],
   ['WAVE', 'GELOMBANG'], ['BOTS', 'ROBOT'], ['SCORE', 'SKOR'], ['BEST', 'TERBAIK'], ['PLAYERS', 'PEMAIN'], ['TIME', 'MASA'], ['FIRST TO', 'SASARAN'], ['YOU:', 'KAMU:'],
   ['RED', 'MERAH'], ['BLUE', 'BIRU'],
-  ['RT blast · LT build · A jump', 'RT tembak · LT bina · A lompat'],
-  ['OK blast · \u25B2\u25BC walk · \u25C0\u25B6 turn · RED build · GREEN jump', 'OK tembak · \u25B2\u25BC jalan · \u25C0\u25B6 pusing · MERAH bina · HIJAU lompat'],
+  ['RT blast · LT build · A jump · Y weapon', 'RT tembak · LT bina · A lompat · Y senjata'],
+  ['OK blast · \u25B2\u25BC walk · \u25C0\u25B6 turn · RED build · GREEN jump · 4 weapon', 'OK tembak · \u25B2\u25BC jalan · \u25C0\u25B6 pusing · MERAH bina · HIJAU lompat · 4 senjata'],
   ['WAVE {0}', 'GELOMBANG {0}'], ['WAVE {0} CLEAR!', 'GELOMBANG {0} SELESAI!'], ['+{0} bonus', '+{0} bonus'],
   ['A BIG BOSS BOT IS COMING!', 'ROBOT BOS BESAR SEDANG DATANG!'], ['BOSS BOT!', 'ROBOT BOS!'],
   ['YOU ARE DOWN!', 'KAMU TUMBANG!'], ['Back in {0}...', 'Kembali dalam {0}...'], ['GO!', 'JOM!'], ['+3 hearts!', '+3 hati!'],
@@ -409,7 +445,7 @@ function trMs(s, inner) {
 const tr = s => (LANG === 'en' || s === '' || s === undefined || s === null) ? s : trMs(String(s), false);
 
 /* ---------------- world settings ---------------- */
-const W = 56, D = 56, H = 28, CH = 14;
+const W = 98, D = 98, H = 28, CH = 14;
 const AIR=0, GRASS=1, DIRT=2, STONE=3, LOG=4, LEAF=5, SAND=6, PLANK=7, BED=8, BRICK=9,
   SANDSTONE=10, CRATE=11, SNOW=12, CONT_R=13, CONT_B=14, CONT_Y=15, CONCRETE=16, ASPHALT=17, METAL=18, SBRICK=19, PLASTER=20, ROOF=21, CACTUS=22, SLEAF=23, WATER=24, AWNING=25, COBBLE=26;
 // atlas tile per block: [top, side, bottom]
@@ -485,16 +521,37 @@ const inB = (x, z) => x >= 0 && z >= 0 && x < W && z < D;
 function getM(x, y, z) { if (y < 0) return BED; if (y >= H || !inB(x, z)) return AIR; return blocks[idx(x, y, z)]; }
 function solid(x, y, z) { if (y < 0 || !inB(x, z)) return true; if (y >= H) return false; return blocks[idx(x, y, z)] !== AIR; }
 function topSolid(x, z) { for (let y = H - 1; y >= 0; y--) if (blocks[idx(x, y, z)]) return y; return 0; }
+// which spots a robot can stand on (a floor below, room for its body above), kept up to date as blocks change
+const stand = new Uint8Array(W * H * D);
+const standCalc = (x, y, z) => (y >= 1 && y < H - 2 && solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)) ? 1 : 0;
+function standAll() { for (let y = 1; y < H - 2; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) stand[idx(x, y, z)] = standCalc(x, y, z); }
 
 /* ---------------- maps ---------------- */
 const G = 4; // floor height you stand on in the built maps
+// Every map is 98 x 98. A built map keeps its old 56 x 56 town in the middle (the "core", 21 blocks in from each edge)
+// and has new outskirts all around it. Inside core(), the building helpers count from the core's corner.
+const CORE = 21;
+let OX = 0, OZ = 0;
+function core(fn) { OX = OZ = CORE; try { fn(); } finally { OX = OZ = 0; } }
 function box(x0, y0, z0, x1, y1, z1, b) {
+  x0 += OX; x1 += OX; z0 += OZ; z1 += OZ;
   for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++)
     for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) if (inB(x, z) && y >= 0 && y < H) blocks[idx(x, y, z)] = b;
 }
 const air = (x0, y0, z0, x1, y1, z1) => box(x0, y0, z0, x1, y1, z1, AIR);
 function ground(top, under) { box(0, 0, 0, W - 1, 0, D - 1, BED); box(0, 1, 0, W - 1, G - 2, D - 1, under); box(0, G - 1, 0, W - 1, G - 1, D - 1, top); }
 function ring(h, b) { box(0, G, 0, W - 1, G + h - 1, 0, b); box(0, G, D - 1, W - 1, G + h - 1, D - 1, b); box(0, G, 0, 0, G + h - 1, D - 1, b); box(W - 1, G, 0, W - 1, G + h - 1, D - 1, b); }
+// the old town wall around the core, now with gates: { n: [[x0, x1], ...], s: [...], w: [[z0, z1], ...], e: [...] } in core numbers
+function coreWall(h, b, gates) {
+  core(() => {
+    box(0, G, 0, 55, G + h - 1, 0, b); box(0, G, 55, 55, G + h - 1, 55, b); box(0, G, 0, 0, G + h - 1, 55, b); box(55, G, 0, 55, G + h - 1, 55, b);
+    const top = G + h - 2; // a beam stays over each gate
+    for (const [a, c] of gates.n) air(a, G, 0, c, top, 0);
+    for (const [a, c] of gates.s) air(a, G, 55, c, top, 55);
+    for (const [a, c] of gates.w) air(0, G, a, 0, top, c);
+    for (const [a, c] of gates.e) air(55, G, a, 55, top, c);
+  });
+}
 // a building: walls, an empty inside and a flat roof (h includes the roof)
 function house(x0, z0, x1, z1, h, wall, roof = wall) { box(x0, G, z0, x1, G + h - 1, z1, wall); air(x0 + 1, G, z0 + 1, x1 - 1, G + h - 2, z1 - 1); box(x0, G + h - 1, z0, x1, G + h - 1, z1, roof); }
 function door(x0, z0, x1, z1, h = 3, y = G) { air(x0, y, z0, x1, y + h - 1, z1); }
@@ -511,11 +568,25 @@ function palm(x, z, y = G) {
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { box(x + dx, y + 5, z + dz, x + dx * 2, y + 5, z + dz * 2, LEAF); box(x + dx * 3, y + 4, z + dz * 3, x + dx * 3, y + 4, z + dz * 3, LEAF); }
 }
 const cactus = (x, z, h) => box(x, G, z, x, G + h - 1, z, CACTUS);
+// a pine tree on snow (absolute numbers, outside core())
 function spruce(x, z, y) {
   const th = 5 + Math.floor(rand() * 2); box(x, y, z, x, y + th - 1, z, LOG);
   for (const [dy, r] of [[th - 3, 2], [th - 2, 1], [th - 1, 1], [th, 0]]) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
     if (r === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
     const X = x + dx, Z = z + dz, Y = y + dy; if (inB(X, Z) && Y < H && !blocks[idx(X, Y, Z)]) blocks[idx(X, Y, Z)] = SLEAF;
+  }
+}
+// a round leafy tree (absolute numbers, outside core()); y is the first block above the ground
+function oak(x, z, y) {
+  const th = 4 + Math.floor(rand() * 2);
+  for (let k = 0; k < th; k++) if (y + k < H) blocks[idx(x, y + k, z)] = LOG;
+  for (let dy = th - 2; dy <= th + 1; dy++) {
+    const r = dy > th - 1 ? 1 : 2;
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+      if (Math.abs(dx) === r && Math.abs(dz) === r && rand() < .6) continue;
+      const X = x + dx, Z = z + dz, Y = y + dy;
+      if (inB(X, Z) && Y < H && !blocks[idx(X, Y, Z)]) blocks[idx(X, Y, Z)] = LEAF;
+    }
   }
 }
 // shipping container: 7 long, 3 wide, 3 tall per level; "open" ones have a tunnel through the bottom
@@ -525,183 +596,331 @@ function container(x, z, alongX, b, stack = 1, open = false) {
   if (open) { if (alongX) air(x, G, z + 1, x1, G + 1, z + 1); else air(x + 1, G, z, x + 1, G + 1, z1); }
 }
 function stall(x, z) { for (const [a, c] of [[0, 0], [2, 0], [0, 2], [2, 2]]) box(x + a, G, z + c, x + a, G + 2, z + c, LOG); box(x, G + 3, z, x + 2, G + 3, z + 2, AWNING); box(x, G, z + 2, x + 2, G, z + 2, PLANK); box(x + 1, G, z + 2, x + 1, G, z + 2, CRATE); }
+// a lookout tower: a stone column with a walled top, and stairs up one side (absolute numbers)
+function tower(x, z, wall, h = 6) {
+  box(x, G, z, x + 2, G + h - 1, z + 2, wall); box(x - 1, G + h, z - 1, x + 3, G + h, z + 3, wall);
+  for (const [a, c] of [[-1, -1], [1, -1], [3, -1], [-1, 1], [3, 1], [-1, 3], [1, 3], [3, 3]]) box(x + a, G + h + 1, z + c, x + a, G + h + 1, z + c, wall);
+  stairs(x + 4, z + h + 2, 0, -1, h, 1, wall); air(x + 3, G + h + 1, z + 3, x + 3, G + h + 1, z + 3);
+}
+
+/* the outskirts: a plan of which spots are still free, so new buildings never block the gates, the roads or the bases */
+const lot = new Uint8Array(W * D);
+function takeLot(x0, z0, x1, z1) { for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) for (let z = Math.max(0, z0); z <= Math.min(D - 1, z1); z++) lot[x + z * W] = 1; }
+function freeLot(x0, z0, x1, z1) {
+  if (x0 < 2 || z0 < 2 || x1 > W - 3 || z1 > D - 3) return false;
+  for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (lot[x + z * W]) return false;
+  return true;
+}
+// reserve the core (and a path round it), the bases, and a road from every gate straight out to the edge; returns the roads
+function planLots(gates, bases) {
+  lot.fill(0);
+  takeLot(CORE - 3, CORE - 3, CORE + 58, CORE + 58);
+  for (const [x, z] of bases) takeLot(x - 6, z - 6, x + 6, z + 6);
+  const roads = [];
+  for (const [a, c] of gates.n) roads.push([CORE + a - 1, 0, CORE + c + 1, CORE]);
+  for (const [a, c] of gates.s) roads.push([CORE + a - 1, CORE + 55, CORE + c + 1, D - 1]);
+  for (const [a, c] of gates.w) roads.push([0, CORE + a - 1, CORE, CORE + c + 1]);
+  for (const [a, c] of gates.e) roads.push([CORE + 55, CORE + a - 1, W - 1, CORE + c + 1]);
+  for (const r of roads) takeLot(...r);
+  return roads;
+}
+// try to put n things of a random size somewhere free in the outskirts; fn builds one at (x, z) w wide, d deep
+function scatter(n, w0, w1, d0, d1, fn, ok = null, tries = 40) {
+  let made = 0;
+  for (let i = 0; i < n; i++) for (let t = 0; t < tries; t++) {
+    const w = w0 + Math.floor(rand() * (w1 - w0 + 1)), d = d0 + Math.floor(rand() * (d1 - d0 + 1));
+    const x = 2 + Math.floor(rand() * (W - 4 - w)), z = 2 + Math.floor(rand() * (D - 4 - d));
+    if (!freeLot(x - 1, z - 1, x + w, z + d) || (ok && !ok(x, z, w, d))) continue;
+    takeLot(x - 1, z - 1, x + w, z + d); fn(x, z, w, d); made++; break;
+  }
+  return made;
+}
+// is the ground here no higher than the normal floor? (no building on a hillside)
+function lowGround(x, z, w, d) { for (let i = x; i < x + w; i++) for (let k = z; k < z + d; k++) if (topSolid(i, k) > G) return false; return true; }
+// doors on some of a building's four sides (absolute numbers)
+function doorsOn(x, z, w, d, n, wide = 2) {
+  const mx = x + (w >> 1), mz = z + (d >> 1);
+  const sides = [[mx, z, mx + wide - 1, z], [mx, z + d - 1, mx + wide - 1, z + d - 1], [x, mz, x, mz + wide - 1], [x + w - 1, mz, x + w - 1, mz + wide - 1]];
+  for (let k = 0; k < n && sides.length; k++) door(...sides.splice(Math.floor(rand() * sides.length), 1)[0]);
+}
 
 const MAPS = [
   {
-    id: 'meadow', name: 'MEADOW', sky: 0x8ccaff, fog: 0x8ccaff, near: 22, far: 52, hemi: [0xffffff, 0x6a7a55, .85], sun: 0xfff3a0,
+    id: 'meadow', name: 'MEADOW', sky: 0x8ccaff, fog: 0x8ccaff, near: 24, far: 58, hemi: [0xffffff, 0x6a7a55, .85], sun: 0xfff3a0,
     gen() {
       seed = 4242 + Math.floor(Math.random() * 1000);
       const ox = rand() * 100, oz = rand() * 100;
       for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
         let h = 6 + vnoise(x / 13 + ox, z / 13 + oz) * 6 + vnoise(x / 5 + oz, z / 5 + ox) * 2;
         const e = Math.min(x, z, W - 1 - x, D - 1 - z); if (e < 7) h += (7 - e) * 1.4;
-        const dc = Math.hypot(x - W / 2, z - D / 2); if (dc < 7) { const k = dc / 7; h = h * k + 8 * (1 - k); }
+        const dc = Math.hypot(x - W / 2, z - D / 2); if (dc < 9) { const k = dc / 9; h = h * k + 8 * (1 - k); }
         h = Math.min(Math.floor(h), H - 9);
         for (let y = 0; y <= h; y++) blocks[idx(x, y, z)] = y === 0 ? BED : y < h - 3 ? STONE : y < h ? DIRT : (h <= 6 ? SAND : GRASS);
       }
-      for (let i = 0; i < 9; i++) { // cover walls
+      for (let i = 0; i < 28; i++) { // cover walls
         const x = 8 + Math.floor(rand() * (W - 16)), z = 8 + Math.floor(rand() * (D - 16));
-        if (Math.hypot(x - W / 2, z - D / 2) < 6) continue;
+        if (Math.hypot(x - W / 2, z - D / 2) < 7) continue;
         const len = 3 + Math.floor(rand() * 4), alongX = rand() < .5, mat = rand() < .5 ? BRICK : PLANK;
         for (let k = 0; k < len; k++) {
           const bx = alongX ? x + k : x, bz = alongX ? z : z + k, t = topSolid(bx, bz);
           for (let y = 1; y <= 2; y++) if (t + y < H) blocks[idx(bx, t + y, bz)] = mat;
         }
       }
-      for (let i = 0; i < 70; i++) { // trees
+      for (let i = 0; i < 210; i++) { // trees
         const x = 3 + Math.floor(rand() * (W - 6)), z = 3 + Math.floor(rand() * (D - 6)), t = topSolid(x, z);
-        if (blocks[idx(x, t, z)] !== GRASS || Math.hypot(x - W / 2, z - D / 2) < 8 || t > H - 9) continue;
-        const th = 4 + Math.floor(rand() * 2);
-        for (let y = 1; y <= th; y++) blocks[idx(x, t + y, z)] = LOG;
-        for (let dy = th - 2; dy <= th + 1; dy++) {
-          const r = dy > th - 1 ? 1 : 2;
-          for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
-            if (Math.abs(dx) === r && Math.abs(dz) === r && rand() < .6) continue;
-            const X = x + dx, Z = z + dz, Y = t + dy;
-            if (inB(X, Z) && Y < H && !blocks[idx(X, Y, Z)]) blocks[idx(X, Y, Z)] = LEAF;
-          }
-        }
+        if (blocks[idx(x, t, z)] !== GRASS || Math.hypot(x - W / 2, z - D / 2) < 10 || t > H - 9) continue;
+        oak(x, z, t + 1);
       }
     },
   },
   {
-    // desert town: tunnels on the left, a long middle street, a big hall and a long lane on the right, A and B zones at the far end
-    id: 'sand', name: 'SAND TOWN', sky: 0xa9d6f5, fog: 0xe6d6b4, near: 24, far: 62, hemi: [0xfff2dc, 0x9a8a60, .9], sun: 0xfff6c8,
-    pSpawn: [28, 51], eSpawn: [[28, 4], [16, 4], [40, 2]],
+    // desert town in the middle (tunnels, a long street, a big hall, A and B zones), with dunes, old ruins and two oases around it
+    id: 'sand', name: 'SAND TOWN', sky: 0xa9d6f5, fog: 0xe6d6b4, near: 26, far: 66, hemi: [0xfff2dc, 0x9a8a60, .9], sun: 0xfff6c8,
+    pSpawn: [49, 91], eSpawn: [[49, 6], [12, 10], [86, 10], [6, 52], [92, 52]],
     gen() {
       ground(SAND, SANDSTONE); ring(8, SANDSTONE);
-      // west block with tunnels and stairs up to its roof
-      box(1, G, 18, 15, G + 5, 38, SANDSTONE);
-      air(6, G, 18, 8, G + 2, 38); air(8, G, 28, 15, G + 2, 30); air(10, G, 21, 13, G + 2, 25); air(9, G, 22, 9, G + 2, 24);
-      stairs(12, 44, 0, -1, 6, 2, SANDSTONE);
-      // houses on both sides of the middle street
-      house(19, 18, 23, 38, 5, SANDSTONE); door(19, 26, 19, 27); door(23, 31, 23, 32); door(20, 18, 22, 18); door(21, 38, 22, 38);
-      house(32, 18, 36, 38, 5, SANDSTONE); door(36, 24, 36, 25); door(32, 33, 32, 34); door(33, 18, 35, 18); door(33, 38, 34, 38);
-      // middle doors and the crate in the middle
-      box(24, G, 22, 31, G + 3, 22, SANDSTONE); air(27, G, 22, 28, G + 2, 22);
-      crates(24, 23, 1, 1, 2); crates(31, 21, 1, 1, 1); crates(26, 31, 2, 2, 1); crates(27, 31, 1, 1, 2);
-      // east hall with the long lane beside it
-      house(40, 18, 49, 38, 6, SANDSTONE); door(44, 38, 45, 38); door(43, 18, 45, 18); door(40, 28, 40, 29);
-      crates(42, 22, 2, 2, 2); crates(46, 31, 2, 1, 1); crates(47, 25, 1, 1, 1); crates(52, 27, 1, 2, 1);
-      arch(24, 31, 40, 2, SANDSTONE); arch(24, 31, 14, 2, SANDSTONE); arch(50, 54, 16, 1, SANDSTONE); arch(16, 18, 41, 1, SANDSTONE);
-      // far end: two small houses split the lanes
-      house(19, 5, 23, 12, 4, SANDSTONE); door(21, 12, 22, 12); door(23, 8, 23, 9);
-      house(32, 5, 36, 12, 4, SANDSTONE); door(33, 12, 34, 12); door(32, 7, 32, 8);
-      // B zone
-      letter('B', 8, 7, BRICK);
-      crates(3, 4, 2, 2, 2); crates(12, 3, 2, 1, 1); crates(14, 10, 1, 2, 1); crates(4, 12, 1, 1, 1); crates(11, 13, 2, 1, 2);
-      box(1, G, 15, 4, G + 2, 16, SANDSTONE);
-      // A zone on a low platform
-      box(39, G, 4, 50, G, 12, SANDSTONE); letter('A', 43, 6, BRICK, G);
-      crates(40, 5, 2, 2, 2, G + 1); crates(48, 10, 2, 1, 1, G + 1); crates(47, 5, 1, 1, 1, G + 1);
-      // your base
-      crates(20, 45, 2, 2, 1); crates(34, 46, 2, 1, 2); crates(27, 46, 1, 1, 1); crates(43, 43, 1, 1, 2);
-      palm(5, 48); palm(50, 50); palm(16, 52); palm(38, 3);
-      cactus(44, 50, 3); cactus(9, 42, 2); cactus(31, 53, 2);
+      const gates = { n: [[8, 11], [26, 30], [44, 48]], s: [[8, 11], [26, 30], [43, 47]], w: [[7, 10], [41, 45]], e: [[8, 11], [41, 45]] };
+      seed = 1357; planLots(gates, [this.pSpawn, ...this.eSpawn]);
+      // bases: cover at your base, a sandstone gate at the robots' main base
+      takeLot(39, 82, 59, 96); takeLot(41, 0, 57, 14);
+      crates(44, 86, 2, 1, 2); crates(53, 87, 2, 1, 1); crates(41, 92, 1, 2, 1); crates(57, 92, 1, 2, 2); crates(48, 84, 3, 1, 1);
+      box(43, G, 11, 46, G + 4, 12, SANDSTONE); box(52, G, 11, 55, G + 4, 12, SANDSTONE); box(43, G + 5, 11, 55, G + 5, 12, SANDSTONE);
+      // dunes: low sand hills wherever nothing is planned
+      for (let x = 1; x < W - 1; x++) for (let z = 1; z < D - 1; z++) {
+        if (lot[x + z * W]) continue;
+        const n = vnoise(x / 9 + 11, z / 9 + 4);
+        if (n > .58) box(x, G, z, x, n > .76 ? G + 1 : G, z, SAND);
+      }
+      // two oases with palm trees
+      for (const [x, z] of [[8, 74], [84, 76]]) {
+        takeLot(x - 4, z - 4, x + 9, z + 8); air(x - 3, G, z - 3, x + 8, G + 1, z + 7);
+        box(x, G - 1, z, x + 5, G - 1, z + 4, WATER); box(x + 1, G - 1, z - 1, x + 4, G - 1, z + 5, WATER);
+        palm(x - 2, z - 2); palm(x + 7, z + 6); palm(x + 7, z - 2); palm(x - 2, z + 6);
+      }
+      // old ruins: small houses, some with holes in the roof
+      scatter(18, 5, 8, 5, 8, (x, z, w, d) => {
+        const h = rand() < .4 ? 5 : 4; air(x, G, z, x + w - 1, G + 1, z + d - 1);
+        house(x, z, x + w - 1, z + d - 1, h, SANDSTONE); doorsOn(x, z, w, d, 2);
+        if (rand() < .5) air(x + 1 + Math.floor(rand() * (w - 3)), G + h - 1, z + 1, x + 2 + Math.floor(rand() * (w - 3)), G + h - 1, z + 1 + Math.floor(rand() * (d - 2)));
+        if (rand() < .6) crates(x + 1, z + 1, 1, 1, rand() < .5 ? 2 : 1);
+        if (rand() < .3) stairs(x + w, z + d - 1, 0, -1, Math.min(h, d), 1, SANDSTONE);
+      });
+      // broken walls to hide behind
+      scatter(11, 3, 6, 1, 1, (x, z, w) => { for (let k = 0; k < w; k++) box(x + k, G, z, x + k, G + (rand() < .6 ? 1 : 2), z, SANDSTONE); });
+      scatter(11, 1, 1, 3, 6, (x, z, w, d) => { for (let k = 0; k < d; k++) box(x, G, z + k, x, G + (rand() < .6 ? 1 : 2), z + k, SANDSTONE); });
+      scatter(14, 2, 3, 2, 3, (x, z, w, d) => crates(x, z, w, d, 1 + Math.floor(rand() * 2)));
+      scatter(16, 1, 1, 1, 1, (x, z) => palm(x, z));
+      scatter(26, 1, 1, 1, 1, (x, z) => cactus(x, z, 2 + Math.floor(rand() * 2)));
+      coreWall(8, SANDSTONE, gates);
+      core(() => {
+        // west block with tunnels and stairs up to its roof
+        box(1, G, 18, 15, G + 5, 38, SANDSTONE);
+        air(6, G, 18, 8, G + 2, 38); air(8, G, 28, 15, G + 2, 30); air(10, G, 21, 13, G + 2, 25); air(9, G, 22, 9, G + 2, 24);
+        stairs(12, 44, 0, -1, 6, 2, SANDSTONE);
+        // houses on both sides of the middle street
+        house(19, 18, 23, 38, 5, SANDSTONE); door(19, 26, 19, 27); door(23, 31, 23, 32); door(20, 18, 22, 18); door(21, 38, 22, 38);
+        house(32, 18, 36, 38, 5, SANDSTONE); door(36, 24, 36, 25); door(32, 33, 32, 34); door(33, 18, 35, 18); door(33, 38, 34, 38);
+        // middle doors and the crate in the middle
+        box(24, G, 22, 31, G + 3, 22, SANDSTONE); air(27, G, 22, 28, G + 2, 22);
+        crates(24, 23, 1, 1, 2); crates(31, 21, 1, 1, 1); crates(26, 31, 2, 2, 1); crates(27, 31, 1, 1, 2);
+        // east hall with the long lane beside it
+        house(40, 18, 49, 38, 6, SANDSTONE); door(44, 38, 45, 38); door(43, 18, 45, 18); door(40, 28, 40, 29);
+        crates(42, 22, 2, 2, 2); crates(46, 31, 2, 1, 1); crates(47, 25, 1, 1, 1); crates(52, 27, 1, 2, 1);
+        arch(24, 31, 40, 2, SANDSTONE); arch(24, 31, 14, 2, SANDSTONE); arch(50, 54, 16, 1, SANDSTONE); arch(16, 18, 41, 1, SANDSTONE);
+        // far end: two small houses split the lanes
+        house(19, 5, 23, 12, 4, SANDSTONE); door(21, 12, 22, 12); door(23, 8, 23, 9);
+        house(32, 5, 36, 12, 4, SANDSTONE); door(33, 12, 34, 12); door(32, 7, 32, 8);
+        // B zone
+        letter('B', 8, 7, BRICK);
+        crates(3, 4, 2, 2, 2); crates(12, 3, 2, 1, 1); crates(14, 10, 1, 2, 1); crates(4, 12, 1, 1, 1); crates(11, 13, 2, 1, 2);
+        box(1, G, 15, 4, G + 2, 16, SANDSTONE);
+        // A zone on a low platform
+        box(39, G, 4, 50, G, 12, SANDSTONE); letter('A', 43, 6, BRICK, G);
+        crates(40, 5, 2, 2, 2, G + 1); crates(48, 10, 2, 1, 1, G + 1); crates(47, 5, 1, 1, 1, G + 1);
+        // the old base inside the town
+        crates(20, 45, 2, 2, 1); crates(34, 46, 2, 1, 2); crates(27, 46, 1, 1, 1); crates(43, 43, 1, 1, 2);
+        palm(5, 48); palm(50, 50); palm(16, 52); palm(38, 3);
+        cactus(44, 50, 3); cactus(9, 42, 2); cactus(31, 53, 2);
+      });
     },
   },
   {
-    // port at sunset: container stacks, a crane over the middle, the robots' warehouse at the far end
-    id: 'docks', name: 'CONTAINER DOCKS', sky: 0xffb27a, fog: 0xf0a06e, near: 24, far: 60, hemi: [0xffe0c0, 0x5a4a68, .8], sun: 0xffd27a,
-    pSpawn: [28, 51], eSpawn: [[28, 5], [18, 5], [37, 6]],
+    // port at sunset: container stacks and a crane in the middle, the robots' warehouse; around it more container yards,
+    // two big sheds and the harbour water on the east side
+    id: 'docks', name: 'CONTAINER DOCKS', sky: 0xffb27a, fog: 0xf0a06e, near: 26, far: 64, hemi: [0xffe0c0, 0x5a4a68, .8], sun: 0xffd27a,
+    pSpawn: [49, 91], eSpawn: [[49, 6], [10, 8], [84, 8], [6, 56], [84, 60]],
     gen() {
       ground(ASPHALT, CONCRETE); ring(7, METAL);
-      box(1, G - 1, 1, W - 2, G - 1, 10, CONCRETE); box(1, G - 1, 45, W - 2, G - 1, D - 2, CONCRETE);
-      house(12, 1, 43, 10, 8, CONCRETE, METAL); door(24, 10, 31, 10, 5); door(12, 4, 12, 6); door(43, 4, 43, 6);
-      crates(15, 3, 2, 2, 2); crates(39, 6, 2, 2, 1); crates(21, 7, 1, 1, 1); crates(34, 3, 1, 2, 2);
-      const R = CONT_R, B = CONT_B, Y = CONT_Y;
-      container(3, 13, true, [R, B], 2); container(13, 13, true, B, 1, true); container(34, 13, true, Y, 1); container(45, 13, true, [R, Y], 2);
-      container(8, 20, false, [B, R], 2); container(19, 20, false, R, 1); container(34, 20, false, B, 1, true); container(46, 20, false, Y, 1);
-      container(2, 30, true, Y, 1); container(12, 30, true, [R, B], 2, true); container(37, 30, true, [B, Y], 2); container(46, 30, true, R, 1, true);
-      container(6, 35, false, R, 1); container(17, 35, false, [Y, R], 2); container(37, 35, false, R, 1); container(48, 35, false, [B, R], 2);
-      // crane with a hanging container
-      for (const [x, z] of [[24, 22], [30, 22], [24, 32], [30, 32]]) box(x, G, z, x + 1, G + 13, z + 1, METAL);
-      box(24, G + 13, 22, 31, G + 14, 23, METAL); box(24, G + 13, 32, 31, G + 14, 33, METAL); box(27, G + 13, 22, 28, G + 14, 33, METAL);
-      box(27, G + 11, 27, 28, G + 12, 28, METAL); box(25, G + 8, 26, 30, G + 10, 29, Y);
-      // crate steps up onto some containers, and a metal catwalk between two stacks
-      crates(33, 26, 1, 1, 1); crates(33, 25, 1, 1, 2); crates(22, 26, 1, 1, 1); crates(22, 25, 1, 1, 2);
-      crates(45, 34, 1, 1, 1); crates(45, 33, 1, 1, 2); crates(9, 34, 1, 1, 1); crates(9, 33, 1, 1, 2);
-      box(17, G + 5, 33, 18, G + 5, 34, METAL);
-      // your base: crates and lamp posts
-      crates(22, 46, 2, 1, 1); crates(32, 47, 1, 2, 2); crates(14, 49, 2, 2, 1); crates(41, 48, 2, 1, 1); crates(27, 44, 2, 1, 1);
-      for (const [x, z] of [[11, 44], [44, 44], [23, 12], [32, 12]]) box(x, G, z, x, G + 5, z, METAL);
+      const gates = { n: [[4, 8], [47, 51]], s: [[5, 9], [25, 30], [46, 50]], w: [[27, 29], [40, 43]], e: [[27, 29], [40, 43]] };
+      seed = 2468; const roads = planLots(gates, [this.pSpawn, ...this.eSpawn]);
+      // harbour: water along the east edge with two wooden piers
+      takeLot(89, 0, W - 1, D - 1);
+      air(90, G - 1, 1, W - 2, G - 1, D - 2); box(90, G - 2, 1, W - 2, G - 2, D - 2, WATER);
+      for (const z of [20, 72]) box(88, G - 1, z, W - 2, G - 1, z + 2, PLANK);
+      for (let z = 4; z < D - 4; z += 9) box(89, G, z, 89, G, z, METAL);
+      // concrete strips along the roads
+      for (const [x0, z0, x1, z1] of roads) box(x0, G - 1, z0, x1, G - 1, z1, CONCRETE);
+      const R = CONT_R, B = CONT_B, Y = CONT_Y, pick = () => [R, B, Y][Math.floor(rand() * 3)];
+      // bases: cover at your base, a fence at the robots' main base
+      takeLot(38, 78, 60, 96); takeLot(38, 0, 60, 14);
+      crates(44, 86, 2, 1, 1); crates(53, 86, 2, 1, 2); crates(40, 91, 1, 2, 1); crates(58, 91, 1, 2, 1); container(42, 80, true, B, 1); container(50, 80, true, R, 1, true);
+      box(40, G, 12, 45, G + 2, 12, METAL); box(53, G, 12, 58, G + 2, 12, METAL);
+      // two big sheds
+      scatter(2, 12, 16, 9, 11, (x, z, w, d) => { house(x, z, x + w - 1, z + d - 1, 7, CONCRETE, METAL); doorsOn(x, z, w, d, 3, 4); crates(x + 2, z + 2, 2, 2, 2); crates(x + w - 4, z + d - 3, 2, 1, 1); });
+      // container yards
+      scatter(34, 7, 7, 3, 3, (x, z) => container(x, z, true, [pick(), pick(), pick()], 1 + Math.floor(rand() * 3), rand() < .3));
+      scatter(30, 3, 3, 7, 7, (x, z) => container(x, z, false, [pick(), pick(), pick()], 1 + Math.floor(rand() * 3), rand() < .3));
+      scatter(18, 1, 2, 1, 2, (x, z, w, d) => crates(x, z, w, d, 1 + Math.floor(rand() * 2)));
+      scatter(12, 1, 1, 1, 1, (x, z) => box(x, G, z, x, G + 5, z, METAL));
+      coreWall(7, METAL, gates);
+      core(() => {
+        box(1, G - 1, 1, 54, G - 1, 10, CONCRETE); box(1, G - 1, 45, 54, G - 1, 54, CONCRETE);
+        house(12, 1, 43, 10, 8, CONCRETE, METAL); door(24, 10, 31, 10, 5); door(12, 4, 12, 6); door(43, 4, 43, 6);
+        crates(15, 3, 2, 2, 2); crates(39, 6, 2, 2, 1); crates(21, 7, 1, 1, 1); crates(34, 3, 1, 2, 2);
+        container(3, 13, true, [R, B], 2); container(13, 13, true, B, 1, true); container(34, 13, true, Y, 1); container(45, 13, true, [R, Y], 2);
+        container(8, 20, false, [B, R], 2); container(19, 20, false, R, 1); container(34, 20, false, B, 1, true); container(46, 20, false, Y, 1);
+        container(2, 30, true, Y, 1); container(12, 30, true, [R, B], 2, true); container(37, 30, true, [B, Y], 2); container(46, 30, true, R, 1, true);
+        container(6, 35, false, R, 1); container(17, 35, false, [Y, R], 2); container(37, 35, false, R, 1); container(48, 35, false, [B, R], 2);
+        // crane with a hanging container
+        for (const [x, z] of [[24, 22], [30, 22], [24, 32], [30, 32]]) box(x, G, z, x + 1, G + 13, z + 1, METAL);
+        box(24, G + 13, 22, 31, G + 14, 23, METAL); box(24, G + 13, 32, 31, G + 14, 33, METAL); box(27, G + 13, 22, 28, G + 14, 33, METAL);
+        box(27, G + 11, 27, 28, G + 12, 28, METAL); box(25, G + 8, 26, 30, G + 10, 29, Y);
+        // crate steps up onto some containers, and a metal catwalk between two stacks
+        crates(33, 26, 1, 1, 1); crates(33, 25, 1, 1, 2); crates(22, 26, 1, 1, 1); crates(22, 25, 1, 1, 2);
+        crates(45, 34, 1, 1, 1); crates(45, 33, 1, 1, 2); crates(9, 34, 1, 1, 1); crates(9, 33, 1, 1, 2);
+        box(17, G + 5, 33, 18, G + 5, 34, METAL);
+        // the old base: crates and lamp posts
+        crates(22, 46, 2, 1, 1); crates(32, 47, 1, 2, 2); crates(14, 49, 2, 2, 1); crates(41, 48, 2, 1, 1); crates(27, 44, 2, 1, 1);
+        for (const [x, z] of [[11, 44], [44, 44], [23, 12], [32, 12]]) box(x, G, z, x, G + 5, z, METAL);
+      });
     },
   },
   {
-    // stone fort on snowy hills, gates on every side, walls you can climb
-    id: 'snow', name: 'SNOW FORT', sky: 0xd2e3f1, fog: 0xe2ebf3, near: 18, far: 50, hemi: [0xffffff, 0x8a9ab0, .95], sun: 0xffffff, snow: true,
-    pSpawn: [28, 51], eSpawn: [[28, 4], [12, 5], [44, 5]],
+    // stone fort on snowy hills in the middle, gates on every side, walls you can climb; pine woods, stone huts and
+    // four lookout towers around it
+    id: 'snow', name: 'SNOW FORT', sky: 0xd2e3f1, fog: 0xe2ebf3, near: 20, far: 56, hemi: [0xffffff, 0x8a9ab0, .95], sun: 0xffffff, snow: true,
+    pSpawn: [49, 92], eSpawn: [[49, 5], [14, 7], [84, 7], [6, 48], [92, 48]],
     gen() {
+      const C = CORE, inFort = (x, z) => x >= C + 14 && x <= C + 41 && z >= C + 14 && z <= C + 41;
       for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
         let h = G - 1; const e = Math.min(x, z, W - 1 - x, D - 1 - z);
         if (e < 6) h += Math.floor((6 - e) * 1.3);
-        const inFort = x >= 14 && x <= 41 && z >= 14 && z <= 41;
-        if (!inFort && e >= 6 && vnoise(x / 7 + 3, z / 7 + 9) > .62) h += 1;
+        if (!inFort(x, z) && e >= 6 && vnoise(x / 7 + 3, z / 7 + 9) > .62) h += 1;
         for (let y = 0; y <= h; y++) blocks[idx(x, y, z)] = y === 0 ? BED : y < h - 2 ? STONE : y < h ? DIRT : SNOW;
       }
-      box(17, G, 17, 38, G + 3, 38, SBRICK); air(19, G, 19, 36, G + 3, 36);
-      for (let k = 17; k <= 38; k += 2) { box(k, G + 4, 17, k, G + 4, 17, SBRICK); box(k, G + 4, 38, k, G + 4, 38, SBRICK); box(17, G + 4, k, 17, G + 4, k, SBRICK); box(38, G + 4, k, 38, G + 4, k, SBRICK); }
-      door(26, 17, 29, 18); door(26, 37, 29, 38); door(17, 27, 18, 28); door(37, 27, 38, 28);
-      for (const [x, z] of [[15, 15], [37, 15], [15, 37], [37, 37]]) { box(x, G, z, x + 3, G + 6, z + 3, SBRICK); for (const [a, c] of [[0, 0], [3, 0], [0, 3], [3, 3]]) box(x + a, G + 7, z + c, x + a, G + 7, z + c, SBRICK); }
-      stairs(19, 33, 0, -1, 4, 2, SBRICK); stairs(35, 22, 0, 1, 4, 2, SBRICK);
-      house(24, 24, 31, 31, 5, SBRICK, PLANK); door(27, 24, 28, 24); door(27, 31, 28, 31); door(24, 27, 24, 28); door(31, 27, 31, 28);
-      crates(20, 21, 1, 1, 1); crates(34, 34, 2, 1, 1); crates(21, 34, 1, 1, 2); crates(33, 20, 1, 1, 1);
-      const snowWall = (x, z, len, alongX) => { for (let k = 0; k < len; k++) { const bx = alongX ? x + k : x, bz = alongX ? z : z + k, t = topSolid(bx, bz); box(bx, t + 1, bz, bx, t + 2, bz, SNOW); } };
-      snowWall(8, 44, 5, true); snowWall(42, 44, 5, true); snowWall(22, 46, 4, true); snowWall(31, 45, 3, true); snowWall(10, 25, 4, false); snowWall(45, 27, 4, false);
-      snowWall(8, 10, 5, true); snowWall(42, 10, 5, true); snowWall(24, 9, 7, true); snowWall(6, 33, 3, true); snowWall(47, 20, 3, true);
-      seed = 777;
-      for (let i = 0; i < 60; i++) {
+      seed = 777; lot.fill(0);
+      const flat = (x, z, w, d) => air(x, G, z, x + w - 1, G + 2, z + d - 1);
+      const snowWall = (x, z, len, alongX) => { for (let k = 0; k < len; k++) { const bx = alongX ? x + k : x, bz = alongX ? z : z + k, t = topSolid(bx + OX, bz + OZ); box(bx, t + 1, bz, bx, t + 2, bz, SNOW); } };
+      // kept clear: the fort, the bases and the lanes up to the fort gates
+      takeLot(C + 10, C + 10, C + 45, C + 45);
+      for (const [x, z] of [this.pSpawn, ...this.eSpawn]) takeLot(x - 7, z - 7, x + 7, z + 7);
+      takeLot(43, 0, 55, 30); takeLot(43, 67, 55, D - 1); takeLot(0, 43, 30, 55); takeLot(67, 43, W - 1, 55);
+      core(() => {
+        box(17, G, 17, 38, G + 3, 38, SBRICK); air(19, G, 19, 36, G + 3, 36);
+        for (let k = 17; k <= 38; k += 2) { box(k, G + 4, 17, k, G + 4, 17, SBRICK); box(k, G + 4, 38, k, G + 4, 38, SBRICK); box(17, G + 4, k, 17, G + 4, k, SBRICK); box(38, G + 4, k, 38, G + 4, k, SBRICK); }
+        door(26, 17, 29, 18); door(26, 37, 29, 38); door(17, 27, 18, 28); door(37, 27, 38, 28);
+        for (const [x, z] of [[15, 15], [37, 15], [15, 37], [37, 37]]) { box(x, G, z, x + 3, G + 6, z + 3, SBRICK); for (const [a, c] of [[0, 0], [3, 0], [0, 3], [3, 3]]) box(x + a, G + 7, z + c, x + a, G + 7, z + c, SBRICK); }
+        stairs(19, 33, 0, -1, 4, 2, SBRICK); stairs(35, 22, 0, 1, 4, 2, SBRICK);
+        house(24, 24, 31, 31, 5, SBRICK, PLANK); door(27, 24, 28, 24); door(27, 31, 28, 31); door(24, 27, 24, 28); door(31, 27, 31, 28);
+        crates(20, 21, 1, 1, 1); crates(34, 34, 2, 1, 1); crates(21, 34, 1, 1, 2); crates(33, 20, 1, 1, 1);
+        snowWall(8, 44, 5, true); snowWall(42, 44, 5, true); snowWall(22, 46, 4, true); snowWall(31, 45, 3, true); snowWall(10, 25, 4, false); snowWall(45, 27, 4, false);
+        snowWall(8, 10, 5, true); snowWall(42, 10, 5, true); snowWall(24, 9, 7, true); snowWall(6, 33, 3, true); snowWall(47, 20, 3, true);
+      });
+      // bases
+      snowWall(43, 86, 4, true); snowWall(52, 86, 4, true); snowWall(40, 90, 3, false); snowWall(58, 90, 3, false);
+      snowWall(43, 12, 4, true); snowWall(52, 12, 4, true);
+      // nothing new on top of the snow walls already built
+      for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) { const t = topSolid(x, z); if (blocks[idx(x, t, z)] === SNOW && blocks[idx(x, t - 1, z)] === SNOW) takeLot(x, z, x, z); }
+      // four lookout towers for sharpshooters
+      for (const [x, z] of [[12, 24], [82, 24], [12, 70], [82, 70]]) { takeLot(x - 2, z - 2, x + 5, z + 10); flat(x - 1, z - 1, 6, 11); tower(x, z, SBRICK); }
+      // stone huts
+      scatter(14, 5, 7, 5, 6, (x, z, w, d) => { flat(x, z, w, d); house(x, z, x + w - 1, z + d - 1, 4, SBRICK, PLANK); doorsOn(x, z, w, d, 2); if (rand() < .5) crates(x + 1, z + 1, 1, 1, 1); }, lowGround);
+      // snow walls to hide behind
+      scatter(13, 3, 6, 1, 1, (x, z, w) => snowWall(x, z, w, true), lowGround);
+      scatter(13, 1, 1, 3, 6, (x, z, w, d) => snowWall(x, z, d, false), lowGround);
+      // pine woods
+      for (let i = 0; i < 230; i++) {
         const x = 3 + Math.floor(rand() * (W - 6)), z = 3 + Math.floor(rand() * (D - 6));
-        if (x >= 12 && x <= 43 && z >= 12 && z <= 43) continue;
-        if (Math.abs(x - 28) < 8 && (z < 9 || z > 46)) continue;
-        const t = topSolid(x, z); if (blocks[idx(x, t, z)] !== SNOW) continue;
-        spruce(x, z, t + 1);
+        if (lot[x + z * W]) continue;
+        const t = topSolid(x, z); if (blocks[idx(x, t, z)] !== SNOW || blocks[idx(x, t - 1, z)] === SNOW) continue;
+        spruce(x, z, t + 1); takeLot(x, z, x, z);
       }
     },
   },
   {
-    // old village: cobbled streets, houses with tiled roofs, a church tower, a market and a fountain in the square
-    id: 'village', name: 'OLD VILLAGE', sky: 0x96cdf5, fog: 0xcfe3f0, near: 24, far: 62, hemi: [0xfff0dc, 0x7a6a50, .9], sun: 0xfff0b0,
-    pSpawn: [28, 51], eSpawn: [[28, 3], [10, 3], [45, 3]],
+    // old village in the middle (cobbled streets, tiled roofs, a church tower, a market and a fountain); farms, barns,
+    // orchards and a windmill around it
+    id: 'village', name: 'OLD VILLAGE', sky: 0x96cdf5, fog: 0xcfe3f0, near: 26, far: 66, hemi: [0xfff0dc, 0x7a6a50, .9], sun: 0xfff0b0,
+    pSpawn: [49, 91], eSpawn: [[49, 5], [12, 7], [86, 7], [5, 44], [93, 44]],
     gen() {
-      ground(COBBLE, STONE); ring(8, PLASTER);
-      const home = (x0, z0, x1, z1, h, doors) => {
-        house(x0, z0, x1, z1, h, PLASTER, ROOF);
-        const alongX = (x1 - x0) >= (z1 - z0);
-        if (alongX) box(x0, G + h, z0 + 1, x1, G + h, z1 - 1, ROOF); else box(x0 + 1, G + h, z0, x1 - 1, G + h, z1, ROOF);
-        if (Math.min(x1 - x0, z1 - z0) >= 7) { if (alongX) box(x0, G + h + 1, z0 + 2, x1, G + h + 1, z1 - 2, ROOF); else box(x0 + 2, G + h + 1, z0, x1 - 2, G + h + 1, z1, ROOF); }
-        for (const d of doors) door(...d);
-      };
-      home(1, 1, 8, 11, 7, [[4, 11, 5, 11]]);
-      home(1, 14, 8, 24, 6, [[8, 18, 8, 19], [3, 14, 4, 14]]);
-      home(1, 31, 8, 41, 6, [[8, 35, 8, 36]]);
-      home(1, 45, 8, 54, 5, [[4, 45, 5, 45]]);
-      // church and bell tower
-      house(12, 1, 24, 11, 7, SBRICK, ROOF); door(19, 11, 20, 11); door(24, 6, 24, 7);
-      box(13, G, 1, 17, G + 14, 5, SBRICK); air(14, G, 2, 16, G + 5, 4); air(14, G + 10, 2, 16, G + 12, 4);
-      air(13, G + 10, 3, 17, G + 11, 3); air(15, G + 10, 1, 15, G + 11, 5); air(17, G, 3, 17, G + 2, 3);
-      box(13, G + 15, 1, 17, G + 15, 5, ROOF); box(14, G + 16, 2, 16, G + 16, 4, ROOF); box(15, G + 17, 3, 15, G + 17, 3, ROOF);
-      crates(20, 3, 1, 1, 1); crates(21, 8, 2, 1, 1);
-      home(12, 13, 18, 20, 6, [[18, 16, 18, 17]]);
-      home(12, 22, 18, 25, 5, [[18, 23, 18, 23]]);
-      home(12, 30, 18, 37, 6, [[18, 33, 18, 34]]);
-      home(12, 39, 24, 42, 5, [[16, 39, 17, 39]]);
-      home(31, 1, 43, 11, 6, [[31, 5, 31, 6], [36, 11, 37, 11]]);
-      home(37, 13, 43, 20, 6, [[37, 16, 37, 17]]);
-      home(37, 22, 43, 25, 5, [[37, 23, 37, 23]]);
-      home(37, 30, 43, 37, 6, [[37, 33, 37, 34]]);
-      home(31, 39, 43, 42, 5, [[36, 39, 37, 39]]);
-      home(47, 1, 54, 11, 7, [[47, 5, 47, 6], [50, 11, 51, 11]]);
-      home(47, 14, 54, 24, 6, [[47, 18, 47, 19]]);
-      home(47, 31, 54, 41, 6, [[47, 35, 47, 36]]);
-      home(47, 45, 54, 54, 5, [[50, 45, 51, 45]]);
-      // fountain and market in the square
-      box(25, G, 25, 30, G, 30, SBRICK); air(26, G, 26, 29, G, 29); box(26, G - 1, 26, 29, G - 1, 29, WATER); box(27, G, 27, 28, G + 2, 28, SBRICK); box(27, G + 3, 27, 28, G + 3, 28, WATER);
-      stall(20, 22); stall(33, 22); stall(20, 31); stall(33, 31);
-      // arches over the alleys, planters, and cover near your base
-      for (const [x0, x1, z] of [[9, 11, 12], [44, 46, 12], [9, 11, 43], [44, 46, 43]]) box(x0, G + 3, z, x1, G + 4, z, PLASTER);
-      for (const [x, z] of [[25, 15], [29, 19], [25, 38], [29, 35]]) { box(x, G, z, x + 1, G, z, PLANK); box(x, G + 1, z, x + 1, G + 1, z, LEAF); }
-      crates(20, 47, 2, 1, 1); crates(34, 48, 1, 2, 2); crates(27, 45, 2, 1, 1); crates(13, 50, 1, 1, 2); crates(41, 51, 2, 1, 1);
+      ground(GRASS, DIRT); box(0, 1, 0, W - 1, G - 3, D - 1, STONE); ring(3, LEAF);
+      const gates = { n: [[9, 11], [25, 30], [44, 46]], s: [[9, 11], [25, 30], [44, 46]], w: [[12, 13], [26, 29], [42, 44]], e: [[12, 13], [26, 29], [42, 44]] };
+      seed = 9753; const roads = planLots(gates, [this.pSpawn, ...this.eSpawn]);
+      // country paths from the gates, and cobbles round the old walls
+      for (const [x0, z0, x1, z1] of roads) box(x0 + 1, G - 1, z0, x1 - 1, G - 1, z1, DIRT);
+      box(CORE - 2, G - 1, CORE - 2, CORE + 57, G - 1, CORE + 57, COBBLE);
+      // bases
+      takeLot(39, 82, 59, 96); takeLot(40, 0, 58, 13);
+      crates(44, 86, 2, 1, 1); crates(53, 86, 2, 1, 2); crates(41, 91, 1, 2, 1); crates(57, 91, 1, 2, 1); box(47, G, 84, 51, G, 84, PLANK); box(47, G + 1, 84, 51, G + 1, 84, LEAF);
+      box(42, G, 11, 56, G + 1, 11, PLANK); air(48, G, 11, 50, G + 1, 11);
+      // a windmill
+      { const x = 8, z = 24; takeLot(x - 7, z - 2, x + 11, z + 7); house(x, z, x + 4, z + 4, 10, PLASTER, ROOF); door(x + 2, z + 4, x + 2, z + 4);
+        box(x + 2, G + 3, z - 1, x + 2, G + 15, z - 1, PLANK); box(x - 4, G + 9, z - 1, x + 8, G + 9, z - 1, PLANK); box(x + 1, G + 10, z, x + 3, G + 11, z + 4, ROOF); }
+      // barns
+      scatter(5, 9, 11, 7, 9, (x, z, w, d) => {
+        house(x, z, x + w - 1, z + d - 1, 6, PLANK, ROOF); box(x, G + 6, z + 1, x + w - 1, G + 6, z + d - 2, ROOF); box(x, G + 7, z + 2, x + w - 1, G + 7, z + d - 3, ROOF);
+        doorsOn(x, z, w, d, 2, 3); box(x + 1, G, z + 1, x + 2, G + 1, z + 2, SAND); // hay inside
+      });
+      // fields of crops (green) and wheat (yellow)
+      scatter(12, 8, 13, 6, 10, (x, z, w, d) => {
+        box(x, G - 1, z, x + w - 1, G - 1, z + d - 1, DIRT); const crop = rand() < .5 ? LEAF : SAND;
+        for (let k = 0; k < d; k += 2) box(x, G, z + k, x + w - 1, G, z + k, crop);
+      });
+      // hay bales, orchards and small sheds
+      scatter(16, 2, 2, 2, 2, (x, z) => box(x, G, z, x + 1, G + (rand() < .5 ? 1 : 0), z + 1, SAND));
+      scatter(40, 1, 1, 1, 1, (x, z) => oak(x, z, G));
+      scatter(6, 4, 5, 4, 5, (x, z, w, d) => { house(x, z, x + w - 1, z + d - 1, 4, PLANK, ROOF); doorsOn(x, z, w, d, 1); });
+      coreWall(8, PLASTER, gates);
+      core(() => {
+        box(0, G - 1, 0, 55, G - 1, 55, COBBLE);
+        const home = (x0, z0, x1, z1, h, doors) => {
+          house(x0, z0, x1, z1, h, PLASTER, ROOF);
+          const alongX = (x1 - x0) >= (z1 - z0);
+          if (alongX) box(x0, G + h, z0 + 1, x1, G + h, z1 - 1, ROOF); else box(x0 + 1, G + h, z0, x1 - 1, G + h, z1, ROOF);
+          if (Math.min(x1 - x0, z1 - z0) >= 7) { if (alongX) box(x0, G + h + 1, z0 + 2, x1, G + h + 1, z1 - 2, ROOF); else box(x0 + 2, G + h + 1, z0, x1 - 2, G + h + 1, z1, ROOF); }
+          for (const d of doors) door(...d);
+        };
+        home(1, 1, 8, 11, 7, [[4, 11, 5, 11]]);
+        home(1, 14, 8, 24, 6, [[8, 18, 8, 19], [3, 14, 4, 14]]);
+        home(1, 31, 8, 41, 6, [[8, 35, 8, 36]]);
+        home(1, 45, 8, 54, 5, [[4, 45, 5, 45]]);
+        // church and bell tower
+        house(12, 1, 24, 11, 7, SBRICK, ROOF); door(19, 11, 20, 11); door(24, 6, 24, 7);
+        box(13, G, 1, 17, G + 14, 5, SBRICK); air(14, G, 2, 16, G + 5, 4); air(14, G + 10, 2, 16, G + 12, 4);
+        air(13, G + 10, 3, 17, G + 11, 3); air(15, G + 10, 1, 15, G + 11, 5); air(17, G, 3, 17, G + 2, 3);
+        box(13, G + 15, 1, 17, G + 15, 5, ROOF); box(14, G + 16, 2, 16, G + 16, 4, ROOF); box(15, G + 17, 3, 15, G + 17, 3, ROOF);
+        crates(20, 3, 1, 1, 1); crates(21, 8, 2, 1, 1);
+        home(12, 13, 18, 20, 6, [[18, 16, 18, 17]]);
+        home(12, 22, 18, 25, 5, [[18, 23, 18, 23]]);
+        home(12, 30, 18, 37, 6, [[18, 33, 18, 34]]);
+        home(12, 39, 24, 42, 5, [[16, 39, 17, 39]]);
+        home(31, 1, 43, 11, 6, [[31, 5, 31, 6], [36, 11, 37, 11]]);
+        home(37, 13, 43, 20, 6, [[37, 16, 37, 17]]);
+        home(37, 22, 43, 25, 5, [[37, 23, 37, 23]]);
+        home(37, 30, 43, 37, 6, [[37, 33, 37, 34]]);
+        home(31, 39, 43, 42, 5, [[36, 39, 37, 39]]);
+        home(47, 1, 54, 11, 7, [[47, 5, 47, 6], [50, 11, 51, 11]]);
+        home(47, 14, 54, 24, 6, [[47, 18, 47, 19]]);
+        home(47, 31, 54, 41, 6, [[47, 35, 47, 36]]);
+        home(47, 45, 54, 54, 5, [[50, 45, 51, 45]]);
+        // fountain and market in the square
+        box(25, G, 25, 30, G, 30, SBRICK); air(26, G, 26, 29, G, 29); box(26, G - 1, 26, 29, G - 1, 29, WATER); box(27, G, 27, 28, G + 2, 28, SBRICK); box(27, G + 3, 27, 28, G + 3, 28, WATER);
+        stall(20, 22); stall(33, 22); stall(20, 31); stall(33, 31);
+        // arches over the alleys, planters, and cover at the old base
+        for (const [x0, x1, z] of [[9, 11, 12], [44, 46, 12], [9, 11, 43], [44, 46, 43]]) box(x0, G + 3, z, x1, G + 4, z, PLASTER);
+        for (const [x, z] of [[25, 15], [29, 19], [25, 38], [29, 35]]) { box(x, G, z, x + 1, G, z, PLANK); box(x, G + 1, z, x + 1, G + 1, z, LEAF); }
+        crates(20, 47, 2, 1, 1); crates(34, 48, 1, 2, 2); crates(27, 45, 2, 1, 1); crates(13, 50, 1, 1, 2); crates(41, 51, 2, 1, 1);
+      });
     },
   },
 ];
@@ -735,7 +954,8 @@ camera.rotation.order = 'YXZ';
 scene.add(camera);
 const hemi = new T.HemisphereLight(0xffffff, 0x6a7a55, 0.85); scene.add(hemi);
 const sunL = new T.DirectionalLight(0xffffff, 0.55); sunL.position.set(0.5, 1, 0.3); scene.add(sunL);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 95 : 75; camera.updateProjectionMatrix(); }
+let baseFov = 75;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = baseFov = w < h ? 95 : 75; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // sun and clouds
@@ -818,19 +1038,26 @@ function buildChunk(cx, cz) {
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   g.setIndex(ind); g.computeBoundingSphere();
-  const m = new T.Mesh(g, chunkMat); scene.add(m); chunks[key] = m;
+  const m = new T.Mesh(g, chunkMat); m.userData.cx = cx * CH + CH / 2; m.userData.cz = cz * CH + CH / 2; scene.add(m); chunks[key] = m;
 }
-function buildAll() { for (let cx = 0; cx * CH < W; cx++) for (let cz = 0; cz * CH < D; cz++) buildChunk(cx, cz); }
+function buildAll() { dirtyChunks.clear(); for (let cx = 0; cx * CH < W; cx++) for (let cz = 0; cz * CH < D; cz++) buildChunk(cx, cz); }
+const dirtyChunks = new Set();
 function setBlock(x, y, z, b) {
   if (!inB(x, z) || y < 0 || y >= H) return;
   blocks[idx(x, y, z)] = b; navDirty = true;
+  for (let k = y - 1; k <= y + 1; k++) if (k >= 1 && k < H - 2) stand[idx(x, k, z)] = standCalc(x, k, z);
   if (net.role === 'host') ev('blk', x, y, z, b);
-  const cx = Math.floor(x / CH), cz = Math.floor(z / CH), set = new Set([cx + ',' + cz]);
+  dirtyChunks.add(Math.floor(x / CH) + ',' + Math.floor(z / CH));
   for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-    const nx = Math.floor((x + dx) / CH), nz = Math.floor((z + dz) / CH);
-    if (x + dx >= 0 && z + dz >= 0 && x + dx < W && z + dz < D) set.add(nx + ',' + nz);
+    if (x + dx >= 0 && z + dz >= 0 && x + dx < W && z + dz < D) dirtyChunks.add(Math.floor((x + dx) / CH) + ',' + Math.floor((z + dz) / CH));
   }
-  for (const k of set) { const [a, c] = k.split(',').map(Number); buildChunk(a, c); }
+}
+// blocks that changed (a bomb can break many at once) are drawn again once, just before the next picture
+function flushChunks() { for (const k of dirtyChunks) { const [a, c] = k.split(',').map(Number); buildChunk(a, c); } dirtyChunks.clear(); }
+// the maps are big: parts of the world beyond the fog are not drawn at all
+function cullChunks() {
+  const r = scene.fog.far + 12, rr = r * r, c = camera.position;
+  for (const k in chunks) { const m = chunks[k], dx = m.userData.cx - c.x, dz = m.userData.cz - c.z; m.visible = dx * dx + dz * dz < rr; }
 }
 
 /* ---------------- voxel raycast ---------------- */
@@ -899,7 +1126,7 @@ function moveBody(b, dt, autoJump) {
 }
 
 /* ---------------- robot path finding: a distance map that leads to the player ---------------- */
-const standable = (x, y, z) => y >= 1 && y < H - 2 && inB(x, z) && solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z);
+const standable = (x, y, z) => y >= 1 && y < H - 2 && inB(x, z) && stand[idx(x, y, z)] === 1;
 function groundNode(p) {
   const x = Math.floor(p.x), z = Math.floor(p.z); let y = Math.floor(p.y + .01);
   for (let k = 0; k < 6 && y > 1 && !solid(x, y - 1, z); k++) y--;
@@ -1006,6 +1233,15 @@ const sfx = {
   brk: () => { noise(.14, .3, 600); noise(.08, .2, 1500); },
   heart: () => { tone(660, 990, .1, 'sine', .14); tone(990, 1320, .14, 'sine', .14, .09); },
   zap: v => tone(520, 260, .16, 'square', .04 * v),
+  rapid: () => { tone(1400, 500, .05, 'square', .045); noise(.03, .05, 4000); },
+  scatter: () => { noise(.2, .32, 800); tone(300, 80, .15, 'sawtooth', .1); },
+  long: () => { tone(1800, 200, .28, 'sawtooth', .08); noise(.12, .16, 2500); },
+  launch: () => { tone(220, 120, .14, 'triangle', .16); noise(.08, .16, 400); },
+  zapper: () => { tone(2000, 1200, .12, 'square', .05); tone(2600, 900, .16, 'sawtooth', .04); noise(.14, .1, 6000); },
+  lob: (v = 1) => tone(300, 500, .2, 'triangle', .08 * v),
+  bang: () => { noise(.45, .36, 350); tone(150, 40, .4, 'sawtooth', .15); },
+  hot: () => { tone(600, 200, .3, 'sawtooth', .08); noise(.4, .1, 5000); },
+  swap: () => { tone(500, 700, .05, 'square', .05); tone(800, 800, .04, 'square', .04, .05); },
   wave: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .16, 'square', .08, i * .12)); },
   clear: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f * 1.01, .18, 'triangle', .12, i * .1)); },
 };
@@ -1044,70 +1280,181 @@ function updateParts(dt) {
   pMesh.instanceMatrix.needsUpdate = true;
 }
 
-// laser tracers
+// laser tracers, coloured by weapon; the zapper's are zig-zag lightning
 const tracers = [];
 {
   const g = new T.BoxGeometry(1, 1, 1);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 28; i++) {
     const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x6ff3ff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     m.visible = false; scene.add(m); tracers.push({ m, t: 0 });
   }
 }
 let trI = 0;
-function tracer(a, b) {
+function tracer1(a, b, col, w) {
   const tr = tracers[trI++ % tracers.length], len = a.distanceTo(b);
-  tr.m.position.copy(a).lerp(b, .5); tr.m.lookAt(b); tr.m.scale.set(.05, .05, len);
+  tr.m.position.copy(a).lerp(b, .5); tr.m.lookAt(b); tr.m.scale.set(w, w, len); tr.m.material.color.setHex(col);
   tr.m.visible = true; tr.t = .09;
+}
+function tracer(a, b, wi = 0) {
+  const w = WEAPONS[wi] || WEAPONS[0];
+  if (wi !== ZAP) return tracer1(a, b, w.col, w.thick || .05);
+  let p = a.clone();
+  for (let k = 1; k <= 4; k++) {
+    const q = a.clone().lerp(b, k / 4); if (k < 4) q.add(new T.Vector3((Math.random() - .5) * .5, (Math.random() - .5) * .5, (Math.random() - .5) * .5));
+    tracer1(p, q, k % 2 ? w.col : 0xffffff, .06); p = q;
+  }
 }
 
 // block highlight
 const outline = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.006, 1.006, 1.006)), new T.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: .55 }));
 outline.visible = false; scene.add(outline);
 
-/* ---------------- the player's blaster (view model) ---------------- */
+/* ---------------- your weapons (the one in your hands is drawn in front of the camera) ---------------- */
+// cd: seconds between shots · dmg: damage per hit (robots have 2 to 4, bosses much more) · range in blocks · block: damage to blocks
+// pellets: rays per shot · pierce: robots one shot goes through · chain: extra robots the lightning jumps to · heat: overheating
+const WEAPONS = [
+  { name: 'BLASTER', cd: .19, dmg: 1, range: 45, block: 1, col: 0x6ff3ff, muz: -.55, recoil: 1, snd: 'shoot' },
+  { name: 'RAPID', cd: .085, dmg: .55, range: 38, spread: .028, block: .5, col: 0xffa630, muz: -.66, recoil: .45, heat: .03, snd: 'rapid' },
+  { name: 'SCATTER', cd: .75, dmg: .7, range: 22, spread: .085, pellets: 7, block: .6, col: 0xff5a5a, muz: -.5, recoil: 2.2, snd: 'scatter' },
+  { name: 'LONG SHOT', cd: 1.05, dmg: 4, range: 90, pierce: 3, block: 3, col: 0xc98cff, muz: -.86, recoil: 2, zoom: .6, snd: 'long', thick: .09 },
+  { name: 'BOMB', cd: 1.1, dmg: 3.5, range: 30, bomb: true, col: 0xffd23a, muz: -.62, recoil: 1.6, snd: 'launch' },
+  { name: 'ZAPPER', cd: .5, dmg: 1.5, range: 30, chain: 3, chainR: 7, chainDmg: 1, col: 0x9fdcff, muz: -.62, recoil: .8, snd: 'zapper' },
+];
+const ZAP = 5; // the zapper's number: its lines are drawn as lightning
+let wpn = 0, heat = 0, overheat = false, switchT = 0;
+try { const w = +localStorage.getItem('perangrobotkotak.weapon'); if (WEAPONS[w]) wpn = w; } catch (e) { }
 const gun = new T.Group();
 let gunArm = null, gunHand = null;
+const gunModels = [];
 {
-  const L = c => new T.MeshLambertMaterial({ color: c });
-  const add = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); gun.add(b); return b; };
-  add(.13, .15, .52, L(0x2f3644), 0, 0, 0);           // body
-  add(.09, .09, .3, L(0x5c6677), 0, .01, -.38);        // barrel
-  add(.135, .03, .4, new T.MeshBasicMaterial({ color: 0x5cf2ff }), 0, .085, -.02); // glow strip
-  add(.1, .18, .12, L(0x232833), 0, -.14, .12);        // grip
-  gunArm = add(.17, .17, .4, L(0x3fae4a), .02, -.17, .4);  // blocky arm in your shirt colour
-  gunHand = add(.15, .14, .15, L(0xd9a273), 0, -.15, .13); // your hand on the grip
-  add(.08, .05, .14, L(0x5c6677), 0, .1, .12);         // sight
+  const L = c => new T.MeshLambertMaterial({ color: c }), B = c => new T.MeshBasicMaterial({ color: c });
+  const add = (p, w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  gunArm = add(gun, .17, .17, .4, L(0x3fae4a), .02, -.17, .4);  // blocky arm in your shirt colour
+  gunHand = add(gun, .15, .14, .15, L(0xd9a273), 0, -.15, .13); // your hand on the grip
+  const body = L(0x2f3644), metal = L(0x5c6677), dark = L(0x232833);
+  const model = fn => { const g = new T.Group(); fn(g); g.visible = false; gun.add(g); gunModels.push(g); return g; };
+  model(g => { // BLASTER
+    add(g, .13, .15, .52, body, 0, 0, 0); add(g, .09, .09, .3, metal, 0, .01, -.38);
+    add(g, .135, .03, .4, B(0x5cf2ff), 0, .085, -.02); add(g, .1, .18, .12, dark, 0, -.14, .12); add(g, .08, .05, .14, metal, 0, .1, .12);
+  });
+  model(g => { // RAPID: three barrels that spin
+    add(g, .15, .16, .6, body, 0, 0, -.02); add(g, .16, .12, .16, dark, 0, -.13, -.16);
+    add(g, .155, .03, .44, B(0xffa630), 0, .095, -.04); add(g, .1, .18, .12, dark, 0, -.14, .14);
+    const spin = new T.Group(); spin.position.set(0, .01, -.46); g.add(spin); g.userData.spin = spin;
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; add(spin, .045, .045, .32, metal, Math.cos(a) * .045, Math.sin(a) * .045, 0); }
+  });
+  model(g => { // SCATTER: short and wide, two barrels
+    add(g, .19, .16, .44, body, 0, 0, 0); add(g, .075, .075, .28, metal, -.045, .02, -.34); add(g, .075, .075, .28, metal, .045, .02, -.34);
+    add(g, .13, .08, .16, dark, 0, -.07, -.3); add(g, .195, .03, .34, B(0xff5a5a), 0, .09, 0); add(g, .1, .18, .12, dark, 0, -.14, .12);
+  });
+  model(g => { // LONG SHOT: long barrel and a scope
+    add(g, .11, .13, .54, body, 0, 0, 0); add(g, .05, .05, .58, metal, 0, .01, -.54); add(g, .1, .1, .22, dark, 0, -.01, .34);
+    add(g, .07, .07, .26, dark, 0, .12, -.02); add(g, .06, .06, .02, B(0xc98cff), 0, .12, -.16); add(g, .06, .06, .02, B(0xc98cff), 0, .12, .12);
+    add(g, .115, .03, .36, B(0xc98cff), 0, .075, .02); add(g, .09, .17, .11, dark, 0, -.13, .14);
+  });
+  model(g => { // BOMB launcher: a fat tube with a bomb inside
+    add(g, .2, .2, .58, body, 0, .02, -.12); add(g, .25, .25, .06, metal, 0, .02, -.42); add(g, .12, .12, .04, L(0x3d7a34), 0, .02, -.44);
+    add(g, .205, .03, .36, B(0xffd23a), 0, .13, -.08); add(g, .1, .18, .12, dark, 0, -.14, .12);
+  });
+  model(g => { // ZAPPER: two prongs with a spark between them
+    add(g, .14, .14, .46, body, 0, 0, 0); add(g, .03, .03, .26, metal, -.06, .02, -.36); add(g, .03, .03, .26, metal, .06, .02, -.36);
+    add(g, .16, .16, .05, B(0x9fdcff), 0, 0, -.12); add(g, .16, .16, .05, B(0x9fdcff), 0, 0, -.2); add(g, .1, .18, .12, dark, 0, -.14, .12);
+    g.userData.spark = add(g, .05, .05, .05, B(0xffffff), 0, .02, -.48);
+  });
 }
 const flash = new T.Mesh(new T.BoxGeometry(.16, .16, .16), new T.MeshBasicMaterial({ color: 0xbaffff, fog: false }));
 flash.position.set(0, .01, -.6); flash.visible = false; gun.add(flash);
 gun.scale.setScalar(.62); gun.position.set(.24, -.24, -.5); camera.add(gun);
+// little pixel pictures of the weapons for the weapon bar ('#' body, 'a' the weapon's colour)
+const WICON = [
+  ['..............', '..............', '..aaaaaaa.....', '.###########..', '.#######......', '...###........', '...###........', '..............'],
+  ['..............', '.....aaaa.....', '##############', '#########.....', '##############', '..###.###.....', '..###.........', '..............'],
+  ['..............', '..............', '##########aa..', '##########aa..', '#########.....', '.####.........', '.####.........', '..............'],
+  ['....aaaaa.....', '....##.##.....', '##############', '######........', '.##...........', '.##...........', '..............', '..............'],
+  ['........aa....', '.......a......', '.....####.....', '....######....', '...########...', '...########...', '....######....', '.....####.....'],
+  ['.......aaaa...', '......aaaa....', '.....aaaa.....', '....aaaaaaa...', '.......aaa....', '......aaa.....', '.....aa.......', '....a.........'],
+];
+function weaponSVG(i) {
+  const col = '#' + WEAPONS[i].col.toString(16).padStart(6, '0');
+  let r = '';
+  WICON[i].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += `<rect x="${x}" y="${y}" width="1.05" height="1.05" fill="${c === 'a' ? col : '#e8eef5'}"/>`; }));
+  return `<svg viewBox="0 0 14 8" shape-rendering="crispEdges">${r}</svg>`;
+}
+function buildWeaponBar() {
+  $('wbar').innerHTML = WEAPONS.map((w, i) => `<div><b>${i + 1}</b>${weaponSVG(i)}${w.heat ? '<i><s></s></i>' : ''}</div>`).join('');
+}
+let wnameTO = 0, heatShown = -1;
+function showWname(txt) { const n = $('wname'); n.textContent = tr(txt); n.classList.add('on'); clearTimeout(wnameTO); wnameTO = setTimeout(() => n.classList.remove('on'), 1400); }
+function showWeapon() {
+  const w = WEAPONS[wpn];
+  gunModels.forEach((g, i) => { g.visible = i === wpn; });
+  flash.position.z = w.muz - .05; flash.material.color.set(w.col).lerp(new T.Color(0xffffff), .5);
+  [...$('wbar').children].forEach((d, i) => d.classList.toggle('on', i === wpn));
+  $('cross').className = w.pellets ? 'wide' : w.zoom ? 'thin' : '';
+  $('tGunIcon').innerHTML = weaponSVG(wpn);
+}
+function selectWeapon(i) {
+  i = ((i % WEAPONS.length) + WEAPONS.length) % WEAPONS.length;
+  if (i === wpn) return;
+  wpn = i; switchT = .22; fireCd = Math.max(fireCd, .2); showWeapon(); showWname(WEAPONS[i].name); sfx.swap();
+  try { localStorage.setItem('perangrobotkotak.weapon', i); } catch (e) { }
+}
+// the heat bar under RAPID, and the rapid's barrels and the zapper's spark
+function weaponTick(dt, firing) {
+  const w = WEAPONS[wpn];
+  if (!(firing && w.heat && !overheat)) heat = Math.max(0, heat - dt * .4);
+  if (overheat && heat < .35) overheat = false;
+  const hv = Math.round(heat * 50) + (overheat ? 100 : 0);
+  if (hv !== heatShown) { heatShown = hv; const bar = $('wbar').querySelector('i'); if (bar) { bar.classList.toggle('hot', overheat); bar.firstChild.style.width = Math.round(heat * 100) + '%'; } }
+  const m = gunModels[wpn].userData;
+  if (m.spin) m.spin.rotation.z += dt * (firing && !overheat ? 30 : 2);
+  if (m.spark) m.spark.visible = Math.random() < .6;
+  switchT = Math.max(0, switchT - dt);
+}
 
 /* ---------------- robots ---------------- */
 const gcache = {};
 const geo = (w, h, d) => gcache[w + ',' + h + ',' + d] || (gcache[w + ',' + h + ',' + d] = new T.BoxGeometry(w, h, d));
-const visorMat = new T.MeshBasicMaterial({ color: 0xff8c1a }), tipMat = new T.MeshBasicMaterial({ color: 0xff3030 });
+const visorMat = new T.MeshBasicMaterial({ color: 0xff8c1a });
 // robot colours: the robot army, or a red / blue team helper
 const BOTCOL = { bot: [0x5f80aa, 0xa3b6cf], red: [0xb8423e, 0xe39a92], blue: [0x2f62c8, 0x8fb0ee] };
-function makeBot(boss, team = 'bot') {
+// on HARD every robot has a job, shown by the colour of the light on its antenna:
+// red rushes at you, green sneaks round your side, blue is a sharpshooter that stays back behind cover
+const ROLES = ['', 'rush', 'flank', 'sharp'];
+const ROLETIP = { rush: 0xff3030, flank: 0x3cff6a, sharp: 0x3aa8ff };
+// many coloured boxes as one shape: a robot is drawn in 6 pieces instead of 12, so many more robots stay smooth
+const mcache = {};
+function mergedBoxes(key, list) {
+  if (mcache[key]) return mcache[key];
+  const pos = [], nor = [], col = [], ind = [], c = new T.Color();
+  for (const [w, h, d, color, x, y, z] of list) {
+    const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); c.setHex(color);
+    const p = g.attributes.position.array, n = g.attributes.normal.array, base = pos.length / 3;
+    for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+    for (let i = 0; i < p.length / 3; i++) col.push(c.r, c.g, c.b);
+    for (const i of g.index.array) ind.push(base + i);
+    g.dispose();
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.setIndex(ind); g.computeBoundingSphere();
+  return (mcache[key] = g);
+}
+const botGlowMat = new T.MeshBasicMaterial({ vertexColors: true });
+function makeBot(boss, team = 'bot', role = '') {
   const g = new T.Group(), bc = BOTCOL[team] || BOTCOL.bot;
-  const mBody = new T.MeshLambertMaterial({ color: boss ? 0x8c3f55 : bc[0] });
-  const mDark = new T.MeshLambertMaterial({ color: 0x2d3440 });
-  const mHead = new T.MeshLambertMaterial({ color: boss ? 0xc07b8c : bc[1] });
-  const box = (w, h, d, m, x, y, z, p = g) => { const b = new T.Mesh(geo(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
-  const leg = x => { const p = new T.Group(); p.position.set(x, .75, 0); g.add(p); box(.24, .75, .26, mDark, 0, -.375, 0, p); return p; };
-  const legL = leg(-.17), legR = leg(.17);
-  box(.72, .72, .44, mBody, 0, 1.11, 0);
-  box(.36, .18, .04, mDark, 0, 1.2, .23);
-  box(.2, .06, .05, visorMat, 0, 1.2, .245);
-  box(.54, .5, .5, mHead, 0, 1.73, 0);
-  box(.42, .13, .04, visorMat, 0, 1.78, .26);
-  box(.05, .22, .05, mDark, .14, 2.08, 0);
-  box(.1, .1, .1, tipMat, .14, 2.22, 0);
-  const arm = x => { const p = new T.Group(); p.position.set(x, 1.4, 0); g.add(p); box(.2, .62, .22, mBody, 0, -.28, 0, p); return p; };
-  const armL = arm(-.47), armR = arm(.47);
-  box(.14, .14, .42, mDark, 0, -.56, .14, armR);
+  const body = boss ? 0x8c3f55 : bc[0], head = boss ? 0xc07b8c : bc[1], dark = 0x2d3440, tip = ROLETIP[role] || 0xff3030;
+  const mat = new T.MeshLambertMaterial({ vertexColors: true }); // its own, so it can flash when hit
+  const k = body + '|' + head + '|' + role;
+  g.add(new T.Mesh(mergedBoxes('torso' + k, [[.72, .72, .44, body, 0, 1.11, 0], [.36, .18, .04, dark, 0, 1.2, .23], [.54, .5, .5, head, 0, 1.73, 0], [.05, .22, .05, dark, .14, 2.08, 0]]), mat));
+  g.add(new T.Mesh(mergedBoxes('glow' + tip, [[.2, .06, .05, 0xff8c1a, 0, 1.2, .245], [.42, .13, .04, 0xff8c1a, 0, 1.78, .26], [.1, .1, .1, tip, .14, 2.22, 0]]), botGlowMat));
+  const limb = (x, y, key, boxes) => { const p = new T.Group(); p.position.set(x, y, 0); g.add(p); p.add(new T.Mesh(mergedBoxes(key, boxes), mat)); return p; };
+  const leg = [[.24, .75, .26, dark, 0, -.375, 0]];
+  const legL = limb(-.17, .75, 'leg', leg), legR = limb(.17, .75, 'leg', leg);
+  const armL = limb(-.47, 1.4, 'arm' + body, [[.2, .62, .22, body, 0, -.28, 0]]);
+  const armR = limb(.47, 1.4, 'armR' + body + role, [[.2, .62, .22, body, 0, -.28, 0], role === 'sharp' ? [.12, .12, .72, dark, 0, -.56, .26] : [.14, .14, .42, dark, 0, -.56, .14]]); // sharpshooters carry a long gun
   const s = boss ? 1.7 : 1; g.scale.setScalar(s);
-  return { g, legL, legR, armL, armR, mats: [mBody, mDark, mHead], s, cols: [bc[0], bc[1], 0x2d3440, 0xff8c1a, 0xffffff] };
+  return { g, legL, legR, armL, armR, mats: [mat], s, role, cols: [bc[0], bc[1], 0x2d3440, 0xff8c1a, 0xffffff] };
 }
 // a person: a blocky character with the look its player picked, and their name floating above
 const TEAMCOL = { red: 0xd83a3a, blue: 0x2f6fe0 };
@@ -1204,8 +1551,9 @@ function makeAvatar(name, look, team = null, tag = true) {
   const arm = x => { const p = new T.Group(); p.position.set(x, 1.34, 0); g.add(p); box(.2, .5, .22, shirt, 0, -.21, 0, p); box(.2, .14, .22, skin, 0, -.53, 0, p); if (team) box(.21, .08, .23, L(tc), 0, -.12, 0, p); return p; };
   const armL = arm(-.36), armR = arm(.36);
   box(.12, .12, .4, dark, 0, -.58, -.18, armR); armR.rotation.x = 1.2;
+  const strip = box(.125, .04, .3, new T.MeshBasicMaterial({ color: 0x6ff3ff }), 0, -.51, -.18, armR);
   let sp = null; if (tag) { sp = nameTag(name, team ? tc : sc); sp.position.set(0, 2.25, 0); g.add(sp); }
-  return { g, legL, legR, armL, armR, head, tag: sp, mats: [shirt, skin, jeans], cols: [team ? tc : sc, kc, pc, hc] };
+  return { g, legL, legR, armL, armR, head, tag: sp, strip, mats: [shirt, skin, jeans], cols: [team ? tc : sc, kc, pc, hc] };
 }
 
 /* ---------------- game state ---------------- */
@@ -1221,6 +1569,8 @@ let players = [player];
 const net = { role: 'solo', id: 0, mode: 'coop', helpers: false, roster: [], names: {}, events: [], sendT: 0, stT: 0, inGame: false, over: false, winT: 0,
   ips: [], found: new Map(), teamScore: { red: 0, blue: 0 }, goal: 10, tlim: 10, cap: 0, timeLeft: null, lastSec: 0, nextId: 1, listening: false, hostName: '', alive: 0, helperT: { red: 0, blue: 0 }, panel: 'mpStart', findT: 0, pingT: 0, silent: 0, via: 'lan', code: '', codeState: 'none', joining: false };
 const TEAMS = ['bot', 'red', 'blue', 'you'];
+// the online game version; friends need the same one (version 2 has the bigger maps and the weapons)
+const PROTO = 2;
 const r2 = v => Math.round(v * 100) / 100;
 // things that happen on the host and that friends should see too, sent with the next update
 function ev(...a) { if (net.role === 'host' && net.inGame) net.events.push(a); }
@@ -1233,14 +1583,36 @@ function center(a, v) { return a.bot ? v.set(a.p.x, a.p.y + 1.1 * a.s, a.p.z) : 
 const boxH = a => a.bot ? 2.05 * a.s : a.h + .1;
 const peerColor = pl => TEAMCOL[pl.team] || lookCol(pl.look || defaultLook(pl.id), 0);
 const plCols = pl => { const l = pl.look || defaultLook(pl.id); return [peerColor(pl), lookCol(l, 3), lookCol(l, 2), 0xffffff]; };
-let state = 'menu', diff = 'easy', score = 0, best = 0, wave = 0, toSpawn = 0, spawnT = 0, betweenT = 0, bossDue = false;
+let state = 'menu', diff = 'easy', score = 0, best = 0, wave = 0, toSpawn = 0, spawnT = 0, betweenT = 0, bossLeft = 0, waveN = 0;
 let enemies = [], shots = [], hearts = [];
 let turnHold = 0, fireCd = 0, placeCd = 0, recoil = 0, bob = 0, shake = 0, flashT = 0, menuT = 0;
 const blockDmg = new Map();
 const DIFF = {
   easy: { shootGap: 3, rand: 1.6, shotSpeed: 7, assist: .13, hp: 2, boss: 14, spread: .1, speed: 2 },
   normal: { shootGap: 1.8, rand: 1.2, shotSpeed: 10.5, assist: .06, hp: 3, boss: 24, spread: .05, speed: 2.6 },
+  // HARD: robots work as a team (see tacticStep), aim ahead, dodge, hide and lob bombs
+  hard: { shootGap: 1.3, rand: .9, shotSpeed: 13, assist: .05, hp: 4, boss: 34, spread: .035, speed: 3, tactics: true },
 };
+const LEVELS = ['easy', 'normal', 'hard'];
+// how many robots a wave has: it grows with every wave and never stops growing
+function waveTotal(n, np) {
+  const k = diff === 'hard' ? [4, 2.6, .09] : diff === 'normal' ? [3, 2, .07] : [2, 1.6, .05];
+  return Math.round((k[0] + k[1] * n + k[2] * n * n) * (1 + .5 * (np - 1)));
+}
+// smoothness guard: robots on the field at once can keep growing while the game stays smooth on this phone (and on
+// friends' phones); if it starts to struggle, new robots wait until some are blasted
+const perf = { ema: 16.7, base: 999, cap: 30, t: 0, slow: false };
+function perfTick(ms, dt) {
+  if (ms > 250 || ms <= 0) return; // the tab was hidden
+  perf.ema += (ms - perf.ema) * .05;
+  if (state !== 'play') return;
+  perf.base = Math.min(perf.base + dt * .05, perf.ema);
+  perf.slow = perf.ema > Math.max(perf.base * 1.45, perf.base + 7);
+  perf.t -= dt; if (perf.t > 0 || net.role === 'client') return; perf.t = .5;
+  const slow = perf.slow || players.some(p => p !== player && p.slow), n = enemies.length;
+  if (slow) perf.cap = Math.max(20, Math.min(perf.cap, n) - 2);
+  else if (n >= perf.cap - 3) perf.cap += 3;
+}
 try { best = +localStorage.getItem('blockbattle.best') || 0; } catch (e) { }
 
 /* ---------------- HUD ---------------- */
@@ -1286,8 +1658,8 @@ const keys = {}, lastDown = {}, sawUp = {};
 let remote = false;
 try { remote = localStorage.getItem('blockbattle.remote') === '1'; } catch (e) { }
 // TV remotes send odd key codes, and some never send key-up, so a key counts as held for a short time after its last key-down
-const KC = { 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 32: 'Space', 27: 'Escape', 403: 'Red', 404: 'Green', 405: 'Yellow', 406: 'Blue', 461: 'Back', 10009: 'Back', 8: 'Back', 415: 'Play', 19: 'Pause', 413: 'Stop' };
-const KK = { ColorF0Red: 'Red', ColorF1Green: 'Green', ColorF2Yellow: 'Yellow', ColorF3Blue: 'Blue', GoBack: 'Back', BrowserBack: 'Back', MediaPlayPause: 'Play' };
+const KC = { 427: 'ChannelUp', 428: 'ChannelDown', 33: 'PageUp', 34: 'PageDown', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 32: 'Space', 27: 'Escape', 403: 'Red', 404: 'Green', 405: 'Yellow', 406: 'Blue', 461: 'Back', 10009: 'Back', 8: 'Back', 415: 'Play', 19: 'Pause', 413: 'Stop' };
+const KK = { ChannelUp: 'ChannelUp', ChannelDown: 'ChannelDown', ColorF0Red: 'Red', ColorF1Green: 'Green', ColorF2Yellow: 'Yellow', ColorF3Blue: 'Blue', GoBack: 'Back', BrowserBack: 'Back', MediaPlayPause: 'Play' };
 function keyName(e) {
   if (KK[e.key]) return KK[e.key];
   if (KC[e.keyCode]) return KC[e.keyCode];
@@ -1301,7 +1673,7 @@ let padNote = 'Using the TV remote? Switch TV REMOTE on, then press OK on PLAY. 
 const TVKEYS = ['Red', 'Green', 'Yellow', 'Blue', 'Play', 'Pause', 'Stop'];
 function setRemote(on) {
   remote = on; $('rmt').setAttribute('aria-pressed', on); $('rmt').textContent = tr('TV REMOTE: ' + (on ? 'ON' : 'OFF'));
-  $('keys').textContent = tr(on ? 'OK blast · \u25B2\u25BC walk · \u25C0\u25B6 turn · RED build · GREEN jump' : 'RT blast · LT build · A jump');
+  $('keys').textContent = tr(on ? 'OK blast · \u25B2\u25BC walk · \u25C0\u25B6 turn · RED build · GREEN jump · 4 weapon' : 'RT blast · LT build · A jump · Y weapon');
   try { localStorage.setItem('blockbattle.remote', on ? '1' : '0'); } catch (e) { }
 }
 function navFocus(dir) {
@@ -1319,7 +1691,10 @@ function press(k) {
   const back = k === 'Back' || k === 'Escape' || k === 'Blue' || k === 'Digit0' || k === 'KeyP' || k === 'Pause';
   if (state === 'play') {
     if (back) pause();
-    else if (k === 'Yellow' || k === 'Digit3') player.yaw += Math.PI;
+    else if (k === 'Yellow' || (remote && k === 'Digit3')) player.yaw += Math.PI;
+    else if (k === 'KeyQ' || k === 'ChannelUp' || k === 'PageUp' || (remote && k === 'Digit4')) selectWeapon(wpn + 1);
+    else if (k === 'ChannelDown' || k === 'PageDown' || (remote && k === 'Digit5')) selectWeapon(wpn - 1);
+    else if (!remote && /^Digit[1-6]$/.test(k)) selectWeapon(+k[5] - 1);
     return;
   }
   if (state === 'menu' && k === 'KeyM') return loadMap(mapI + 1);
@@ -1347,6 +1722,7 @@ tl.addEventListener('pointerdown', e => {
     roles.set(e.pointerId, { role: btn.id, x: e.clientX, y: e.clientY }); btn.classList.add('on');
     if (BTN[btn.id]) tin[BTN[btn.id]] = true;
     if (btn.id === 'tPause') { roles.delete(e.pointerId); btn.classList.remove('on'); pause(); return; }
+    if (btn.id === 'tGun') { roles.delete(e.pointerId); setTimeout(() => btn.classList.remove('on'), 120); selectWeapon(wpn + 1); return; }
     try { btn.setPointerCapture(e.pointerId); } catch (er) { } return;
   }
   if (e.clientX < innerWidth * .45 && ![...roles.values()].some(v => v.role === 'move')) {
@@ -1394,10 +1770,12 @@ addEventListener('mousedown', e => {
   if (e.button === 0) mouseFire = true; if (e.button === 2) mousePlace = true;
 });
 addEventListener('mouseup', e => { if (e.button === 0) mouseFire = false; if (e.button === 2) mousePlace = false; });
+let wheelT = 0;
+addEventListener('wheel', e => { if (state !== 'play' || performance.now() - wheelT < 120 || !e.deltaY) return; wheelT = performance.now(); selectWeapon(wpn + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
   if (state !== 'play' || document.pointerLockElement !== canvas) return;
-  player.yaw -= e.movementX * .0024; player.pitch -= e.movementY * .0024;
+  const zs = camera.fov / baseFov; player.yaw -= e.movementX * .0024 * zs; player.pitch -= e.movementY * .0024 * zs;
   player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 });
 function lockPointer() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
@@ -1444,9 +1822,9 @@ function pollPad() {
     if (tin.fire) inp.fire = true; if (tin.place) inp.place = true; if (tin.jump) inp.jump = true;
   }
   for (const i of pressed) {
-    if (state === 'menu') { if (i === 0 || i === 9) startGame(); if (i === 2 || i === 14 || i === 15) setDiff(diff === 'easy' ? 'normal' : 'easy'); if (i === 4) loadMap(mapI - 1); if (i === 5) loadMap(mapI + 1); if (i === 3) openFriends(); if (i === 8) openLook(); }
+    if (state === 'menu') { if (i === 0 || i === 9) startGame(); if (i === 2 || i === 15) setDiff(LEVELS[(LEVELS.indexOf(diff) + 1) % 3]); if (i === 14) setDiff(LEVELS[(LEVELS.indexOf(diff) + 2) % 3]); if (i === 4) loadMap(mapI - 1); if (i === 5) loadMap(mapI + 1); if (i === 3) openFriends(); if (i === 8) openLook(); }
     else if (state === 'look') { if (i === 0) okPress(); if (i === 1 || i === 8) closeLook(); if (i === 12 || i === 14) navFocus(-1); if (i === 13 || i === 15) navFocus(1); if (i === 9) closeLook(); }
-    else if (state === 'play') { if (i === 9) pause(); }
+    else if (state === 'play') { if (i === 9) pause(); if (i === 3) selectWeapon(wpn + 1); if (i === 2) selectWeapon(wpn - 1); }
     else if (state === 'pause') { if (i === 0 || i === 9) resume(); if (i === 8 || i === 1) quitGame(); }
     else if (state === 'dead') { if (i === 0 || i === 9) deadRetry(); if (i === 8) deadQuit(); }
     else if (state === 'lobby') { if (i === 0) okPress(); if (i === 1 || i === 8) mpBack(); if (i === 12 || i === 14) navFocus(-1); if (i === 13 || i === 15) navFocus(1); if (i === 9 && net.role === 'host' && net.panel === 'mpLobby') mpStartGame(); }
@@ -1463,13 +1841,14 @@ function loadMap(i, packed) {
   mapI = (i + MAPS.length) % MAPS.length; MAP = MAPS[mapI]; $('mName').textContent = tr(MAP.name); $('mpMName').textContent = tr(MAP.name);
   if (!packed) try { localStorage.setItem('blockbattle.map', MAP.id); } catch (e) { }
   if (packed) unpackWorld(packed); else genWorld();
-  buildAll(); applyLook(); navDirty = true; for (const k in navs) delete navs[k];
+  standAll(); buildAll(); applyLook(); navDirty = true; for (const k in navs) delete navs[k];
 }
-function setDiff(d) { diff = d; $('dEasy').setAttribute('aria-pressed', d === 'easy'); $('dNorm').setAttribute('aria-pressed', d === 'normal'); }
+function setDiff(d) { diff = LEVELS.includes(d) ? d : 'easy'; $('dEasy').setAttribute('aria-pressed', diff === 'easy'); $('dNorm').setAttribute('aria-pressed', diff === 'normal'); $('dHard').setAttribute('aria-pressed', diff === 'hard'); }
 function clearActors() {
   for (const e of enemies) scene.remove(e.g); enemies = [];
   for (const s of shots) scene.remove(s.m); shots = [];
   for (const h of hearts) scene.remove(h.m); hearts = [];
+  for (const b of bombs) scene.remove(b.m); bombs.length = 0;
 }
 function removePeers() { for (const pl of players) if (pl !== player && pl.av) scene.remove(pl.av.g); players = [player]; }
 // a free spot at a team's base: red / co-op players start at your base, blue at the robots' base
@@ -1499,14 +1878,14 @@ function startGame() {
   if (net.role !== 'solo') return;
   wakeAudio(); net.mode = 'coop'; removePeers(); player.team = 'you'; player.id = 0;
   loadMap(mapI); blockDmg.clear(); clearActors();
-  score = 0; spawnPlayer(); state = 'play'; show(null); hudCache = '';
+  score = 0; spawnPlayer(); state = 'play'; show(null); hudCache = ''; heat = 0; overheat = false; showWeapon();
   maybeLock();
   startWave(1);
 }
 function startWave(n) {
   const np = Math.max(1, players.length);
-  wave = n; bossDue = n % 5 === 0; toSpawn = Math.round(Math.min(2 + n, 14) * (1 + .5 * (np - 1))); spawnT = 1.6; betweenT = 0;
-  bannerAll('WAVE ' + n, bossDue ? 'A BIG BOSS BOT IS COMING!' : n === 1 ? MAP.name : ''); sfxAll('wave');
+  wave = n; bossLeft = n % 5 === 0 ? 1 + Math.floor(n / 15) : 0; toSpawn = waveN = waveTotal(n, np) + bossLeft; spawnT = 1.6; betweenT = 0;
+  bannerAll('WAVE ' + n, bossLeft > 1 ? `${bossLeft} BIG BOSS BOTS ARE COMING!` : bossLeft ? 'A BIG BOSS BOT IS COMING!' : n === 1 ? MAP.name : ''); sfxAll('wave');
 }
 function retry() {
   clearActors(); const keepWorld = true; if (keepWorld) spawnPlayer();
@@ -1548,11 +1927,12 @@ $('resume').addEventListener('click', e => { e.stopPropagation(); resume(); });
 $('quit').addEventListener('click', e => { e.stopPropagation(); quitGame(); });
 $('dEasy').addEventListener('click', () => setDiff('easy'));
 $('dNorm').addEventListener('click', () => setDiff('normal'));
+$('dHard').addEventListener('click', () => setDiff('hard'));
 $('rmt').addEventListener('click', () => setRemote(!remote));
 $('mPrev').addEventListener('click', () => loadMap(mapI - 1));
 $('mNext').addEventListener('click', () => loadMap(mapI + 1));
 $('fs').addEventListener('click', () => { try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => toast('Full screen is not allowed here. Try F11.')); } catch (e) { toast('Full screen is not allowed here. Try F11.'); } });
-for (const id of ['play', 'friends', 'myLook', 'sorokBtn', 'retry', 'deadquit', 'resume', 'quit', 'dEasy', 'dNorm', 'rmt', 'fs', 'mPrev', 'mNext']) $(id).addEventListener('mousedown', e => e.stopPropagation());
+for (const id of ['play', 'friends', 'myLook', 'sorokBtn', 'retry', 'deadquit', 'resume', 'quit', 'dEasy', 'dNorm', 'dHard', 'rmt', 'fs', 'mPrev', 'mNext']) $(id).addEventListener('mousedown', e => e.stopPropagation());
 
 /* ---------------- MY LOOK screen ---------------- */
 let lookBack = 'menu', pv = null;
@@ -1627,46 +2007,83 @@ function fx(by, pos, cols, n, sp, sz, life, snd) {
   if (by !== player.id) { burst(pos, cols, n, sp, sz, life); if (snd) sfx[snd](); }
   ev('bu', by, r2(pos.x), r2(pos.y), r2(pos.z), cols, n, sp, sz, life, snd || 0);
 }
-function tracerAll(by, a, b) { if (by !== player.id) tracer(a, b); ev('tr', by, r2(a.x), r2(a.y), r2(a.z), r2(b.x), r2(b.y), r2(b.z)); }
+function tracerAll(by, a, b, wi = 0) { if (by !== player.id) tracer(a, b, wi); ev('tr', by, r2(a.x), r2(a.y), r2(a.z), r2(b.x), r2(b.y), r2(b.z), wi); }
 function bannerAll(txt, small = '', ms = 2200) { banner(txt, small, ms); ev('ban', txt, small, ms); }
 function sfxAll(n) { sfx[n](); ev('sfx', n); }
 function toastAll(t) { toast(t); ev('toast', t); }
 
 /* ---------------- enemies ---------------- */
 // a robot: the robot army ('bot') or a helper on the red or blue team
-function addBot(boss, team, p) {
-  const bot = makeBot(boss, team), s = bot.s, dd = DIFF[diff], np = Math.max(1, players.length);
+function addBot(boss, team, p, role) {
+  const dd = DIFF[diff];
+  if (role === undefined) role = dd.tactics ? (boss ? 'rush' : ['rush', 'rush', 'flank', 'flank', 'sharp'][Math.floor(Math.random() * 5)]) : '';
+  const bot = makeBot(boss, team, role), s = bot.s, np = Math.max(1, players.length);
   const hp = team === 'bot' ? (boss ? Math.round(dd.boss * (1 + .5 * (np - 1))) : dd.hp) : 4;
   const e = Object.assign(bot, { p, v: new T.Vector3(), hw: .34 * s, h: 1.95 * s, onGround: false }, {
     id: net.nextId++, bot: true, team, tgtTeam: team === 'red' ? 'blue' : team === 'blue' ? 'red' : 'you', tgt: null, pickT: 0, lastBy: -1, lastTeam: '',
     boss, hp, maxHp: hp, shootT: 1.5 + Math.random() * 2, aimT: 0, flash: 0,
     walk: Math.random() * 6, strafe: Math.random() < .5 ? 1 : -1, strafeT: 2, stuck: 0, sidestep: 0, spawnFx: .5, los: false, losT: 0,
+    // HARD only: where it wants to stand, hiding, dodging and bombs
+    slot: 0, slotFor: null, side: Math.random() < .5 ? 1 : -1, think: Math.random() * .3, goal: null,
+    hideT: 0, dodgeT: 0, dodgeCd: 1 + Math.random(), bombT: 5 + Math.random() * 6, seenT: 99, seen: new T.Vector3(),
   });
   e.g.position.copy(e.p); scene.add(e.g); enemies.push(e);
   fx(-1, e.p.clone().setY(e.p.y + .5), [0xffffff, 0xcfe8ff], 14, 3, .14, .6);
   return e;
 }
-function spawnEnemy(boss) {
-  const pts = MAP.eSpawn, s = boss ? 1.7 : 1, live = alivePl(), near = live.length ? live : [player];
-  for (let tries = 0; tries < 36; tries++) {
-    let x, z, y;
-    if (pts && tries < 28) { // from the robots' base
-      const sp = pts[Math.floor(Math.random() * pts.length)];
-      x = sp[0] + Math.floor(Math.random() * 5) - 2; z = sp[1] + Math.floor(Math.random() * 5) - 2;
-      if (!inB(x, z) || (y = standY(x, z)) < 0) continue;
-    } else { // anywhere around a player
-      const who = near[Math.floor(Math.random() * near.length)], a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 8;
-      x = Math.floor(Math.max(3, Math.min(W - 4, who.p.x + Math.cos(a) * r)));
-      z = Math.floor(Math.max(3, Math.min(D - 4, who.p.z + Math.sin(a) * r)));
-      y = pts ? standY(x, z) : topSolid(x, z) + 1; if (y < 0) continue;
+const tv = new T.Vector3(), tv2 = new T.Vector3(), tv3 = new T.Vector3(), tv4 = new T.Vector3();
+// the direction someone is looking
+function viewDir(a, v) { const cp = Math.cos(a.pitch || 0); return v.set(-Math.sin(a.yaw || 0) * cp, Math.sin(a.pitch || 0), -Math.cos(a.yaw || 0) * cp); }
+// can this player see that spot? (so new robots don't pop up right in front of someone)
+function seesSpot(pl, x, y, z) {
+  const eye = new T.Vector3(pl.p.x, pl.p.y + EYE, pl.p.z), to = new T.Vector3(x + .5, y + 1.2, z + .5).sub(eye), d = to.length();
+  if (d > scene.fog.far) return false;
+  to.divideScalar(d); if (to.dot(viewDir(pl, tv3)) < .3) return false;
+  const h = raycast(eye, to, d); return !h || h.t > d - .5;
+}
+// where new robots come in: one of the robots' entry points that is neither too near nor too far from the players,
+// or somewhere around a player, out of sight, where a robot can walk to them from
+function spawnPoint(boss) {
+  const s = boss ? 1.7 : 1, live = alivePl(), near = live.length ? live : [player], pts = MAP.eSpawn;
+  const dmin = (x, z) => { let m = Infinity; for (const pl of near) m = Math.min(m, Math.hypot(x - pl.p.x, z - pl.p.z)); return m; };
+  const free = (x, y, z) => { const p = new T.Vector3(x + .5, y, z + .5); return collides(p, .34 * s, 1.95 * s) ? null : p; };
+  if (pts && Math.random() < .6) {
+    const good = pts.filter(([x, z]) => { const d = dmin(x, z); return d >= 22 && d <= 62; });
+    const list = good.length ? good : [pts.slice().sort((a, b) => Math.abs(dmin(a[0], a[1]) - 40) - Math.abs(dmin(b[0], b[1]) - 40))[0]];
+    for (let t = 0; t < 14; t++) {
+      const sp = list[Math.floor(Math.random() * list.length)];
+      const x = sp[0] + Math.floor(Math.random() * 7) - 3, z = sp[1] + Math.floor(Math.random() * 7) - 3;
+      if (!inB(x, z)) continue; const y = standY(x, z); if (y < 0 || dmin(x, z) < 12) continue;
+      const p = free(x, y, z); if (p) return p;
     }
-    if (near.some(pl => Math.hypot(x - pl.p.x, z - pl.p.z) < 10)) continue;
-    const p = new T.Vector3(x + .5, y, z + .5);
-    if (collides(p, .34 * s, 1.95 * s)) continue;
-    addBot(boss, 'bot', p);
-    return true;
   }
-  return false;
+  const f = navs.you;
+  for (let t = 0; t < 40; t++) {
+    const who = near[Math.floor(Math.random() * near.length)], a = Math.random() * Math.PI * 2, r = 22 + Math.random() * 12;
+    const x = Math.floor(who.p.x + Math.cos(a) * r), z = Math.floor(who.p.z + Math.sin(a) * r);
+    if (x < 2 || z < 2 || x > W - 3 || z > D - 3) continue;
+    const y = pts ? standY(x, z) : topSolid(x, z) + 1; if (!standable(x, y, z) || dmin(x, z) < 18) continue;
+    if (f && f.ok && f.dist[idx(x, y, z)] < 0) continue; // no way to walk to anyone from here
+    if (t < 30 && near.some(pl => seesSpot(pl, x, y, z))) continue;
+    const p = free(x, y, z); if (p) return p;
+  }
+  return null;
+}
+// a group of robots that come in together; returns how many came
+function spawnEnemy(boss, n = 1) {
+  const first = spawnPoint(boss); if (!first) return 0;
+  addBot(boss, 'bot', first); let made = 1;
+  const fx0 = Math.floor(first.x), fy = Math.floor(first.y), fz0 = Math.floor(first.z);
+  for (const [ox, oz] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [0, 2], [-2, 0], [0, -2]]) {
+    if (made >= n) break;
+    const x = fx0 + ox, z = fz0 + oz;
+    for (const dy of [0, 1, -1, 2, -2]) {
+      if (!standable(x, fy + dy, z)) continue;
+      const p = new T.Vector3(x + .5, fy + dy, z + .5); if (collides(p, .34, 1.95)) continue;
+      addBot(false, 'bot', p); made++; break;
+    }
+  }
+  return made;
 }
 // team vs team: each team can have two robot helpers that come back a while after they pop
 function tvtHelpers(dt) {
@@ -1679,60 +2096,152 @@ function tvtHelpers(dt) {
     net.helperT[team] = enemies.filter(e => e.team === team).length >= 2 ? 6 : .5;
   }
 }
-const tv = new T.Vector3(), tv2 = new T.Vector3();
 const stillHere = a => a && (a.bot ? a.hp > 0 && enemies.includes(a) : a.alive && players.includes(a));
 function closestFoe(e) {
+  const tac = !!DIFF[diff].tactics;
   let best = null, bd = Infinity;
-  for (const f of foesOf(e.team)) { const d = Math.hypot(f.p.x - e.p.x, f.p.z - e.p.z) + (f.bot ? 4 : 0); if (d < bd) { bd = d; best = f; } }
+  for (const f of foesOf(e.team)) {
+    let d = Math.hypot(f.p.x - e.p.x, f.p.z - e.p.z) + (f.bot ? 4 : 0);
+    if (tac && !f.bot) d -= (10 - f.hp) * .8; // HARD: robots go for whoever is already hurt
+    if (d < bd) { bd = d; best = f; }
+  }
   return best;
 }
+// robots sorted into 2 x 2 squares, to keep them apart cheaply even when there are hundreds
+const crowd = new Map();
+function buildCrowd() {
+  crowd.clear();
+  for (const e of enemies) { const k = (Math.floor(e.p.x) >> 1) + (Math.floor(e.p.z) >> 1) * 1024, l = crowd.get(k); if (l) l.push(e); else crowd.set(k, [e]); }
+}
+function crowdNear(x, z, fn) {
+  const kx = Math.floor(x) >> 1, kz = Math.floor(z) >> 1;
+  for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = crowd.get(kx + a + (kz + c) * 1024); if (l) for (const o of l) fn(o); }
+}
+// HARD: where a robot wants to be, and which next step gets it there. Rushers come straight in along the path;
+// flankers go round in an arc to the target's side or back, out of its sight; sharpshooters hold back on their own side
+// and hide behind cover between shots. Returns a direction to walk, or null to follow the path map instead.
+function tacticStep(e, tgt, dist) {
+  const f = navs[e.tgtTeam]; if (!f || !f.ok) return null;
+  const tx = tgt.p.x, tz = tgt.p.z, face = tgt.bot ? null : viewDir(tgt, tv3);
+  const want = e.boss ? 5 : e.role === 'rush' ? 3 : e.role === 'flank' ? 8 : 15;
+  if ((e.role === 'rush' || e.boss) && dist > want + 3 && e.hideT <= 0) return null; // rushers just take the path
+  const cur = Math.atan2(e.p.z - tz, e.p.x - tx);
+  let ga = cur, R = want;
+  const slot = e.role === 'flank' ? (face ? Math.atan2(-face.z, -face.x) + e.side * 1.15 : e.slot) : e.role === 'sharp' ? e.slot : null;
+  if (slot !== null) {
+    let dA = slot - cur; dA = Math.atan2(Math.sin(dA), Math.cos(dA));
+    const step = e.role === 'flank' ? 1 : .5;
+    ga = cur + Math.max(-step, Math.min(step, dA));
+    if (Math.abs(dA) > .5) R = Math.max(want, Math.min(dist, e.role === 'flank' ? 13 : 18)); // go round first, then close in
+  }
+  const gx = tx + Math.cos(ga) * R, gz = tz + Math.sin(ga) * R;
+  const [x, y, z] = groundNode(e.p), cands = [[x, y, z, true]];
+  for (const [dx, dz] of DIR8) {
+    const nx = x + dx, nz = z + dz; if (!inB(nx, nz)) continue;
+    if (dx && dz && (solid(x + dx, y, z) || solid(x, y, z + dz) || solid(x + dx, y + 1, z) || solid(x, y + 1, z + dz))) continue; // no cutting corners
+    for (let ny = y + 1; ny >= y - 4; ny--) if (standable(nx, ny, nz)) { cands.push([nx, ny, nz, false]); break; }
+  }
+  let best = null, bc = Infinity;
+  for (const [cx, cy, cz, isHere] of cands) {
+    if (!standable(cx, cy, cz) || f.dist[idx(cx, cy, cz)] < 0) continue; // only spots from where the target can be reached
+    let c = Math.hypot(cx + .5 - gx, cz + .5 - gz);
+    const ax = cx + .5 - tx, az = cz + .5 - tz, ad = Math.hypot(ax, az) || 1;
+    if (ad < want - 1.5) c += (want - ad) * 1.5; // not too close
+    if (face && ad < 30 && (ax * face.x + az * face.z) / ad > .75) c += e.role === 'flank' ? 2.5 : e.role === 'sharp' ? 1 : 0; // in front of the target's eyes
+    const sx = Math.abs(ax) >= Math.abs(az) ? -Math.sign(ax) : 0, sz = sx ? 0 : -Math.sign(az);
+    const cover = solid(cx + sx, cy + 1, cz + sz); // a block between this spot and the target, at chest height
+    if (e.hideT > 0) c += cover ? -4 : 1.5; else if (e.role === 'sharp' && ad < 24) c += cover ? 1.5 : 0; // hide, or step out to shoot
+    let n = 0; crowdNear(cx + .5, cz + .5, o => { if (o !== e && Math.floor(o.p.x) === cx && Math.floor(o.p.z) === cz) n++; });
+    c += n * 1.5;
+    if (isHere) c -= .3;
+    if (c < bc) { bc = c; best = [cx + .5 - e.p.x, cz + .5 - e.p.z, isHere]; }
+  }
+  if (!best) return null;
+  if (best[2]) return Math.hypot(x + .5 - gx, z + .5 - gz) > 2.5 && e.hideT <= 0 ? null : [0, 0]; // stuck behind something: take the path
+  const l = Math.hypot(best[0], best[1]) || 1;
+  return [best[0] / l, best[1] / l];
+}
 function updateEnemies(dt) {
-  const dd = DIFF[diff];
+  const dd = DIFF[diff], tac = !!dd.tactics, far2 = (scene.fog.far + 4) ** 2;
+  buildCrowd();
   for (const e of enemies) {
     e.pickT -= dt;
     if (e.pickT <= 0 || !stillHere(e.tgt)) { e.pickT = .6; const t = closestFoe(e); if (t !== e.tgt) e.losT = 0; e.tgt = t; }
     const tgt = e.tgt, pe = tgt ? aimPoint(tgt, new T.Vector3()) : null;
-    let mx = 0, mz = 0, dx = 0, dzz = 1, dist = 99, nd = null;
+    let mx = 0, mz = 0, dx = 0, dzz = 1, dist = 99, hurry = false;
     if (tgt) {
       dx = tgt.p.x - e.p.x; dzz = tgt.p.z - e.p.z; dist = Math.hypot(dx, dzz) || .001;
       const fx = dx / dist, fz = dzz / dist;
       e.strafeT -= dt; if (e.strafeT <= 0) { e.strafe *= -1; e.strafeT = 1.5 + Math.random() * 2.5; }
-      const want = e.boss ? 6 : 8;
-      e.losT -= dt; if (e.losT <= 0) { e.losT = .25 + Math.random() * .1; e.los = canSee(e, tgt); }
-      nd = (!e.los || dist > 20) ? navDir(e) : null; // can't see them: follow the path through doors and streets
-      if (nd) { mx = nd[0]; mz = nd[1]; }
-      else if (dist > want + 2) { mx = fx; mz = fz; }
-      else if (dist < want - 3) { mx = -fx; mz = -fz; }
-      else { mx = -fz * e.strafe * .8; mz = fx * e.strafe * .8; }
+      e.losT -= dt; if (e.losT <= 0) { e.losT = .25 + Math.random() * .1; e.los = dist < 40 && canSee(e, tgt); if (e.los) { e.seenT = 0; e.seen.copy(tgt.p); } }
+      e.seenT += dt;
+      if (tac) {
+        if (e.slotFor !== tgt) { e.slotFor = tgt; e.slot = Math.atan2(e.p.z - tgt.p.z, e.p.x - tgt.p.x); }
+        e.hideT -= dt; e.dodgeCd -= dt; e.think -= dt;
+        if (dist > 26 || (!e.los && e.seenT > 3 && dist > 12)) e.goal = null; // far away: take the path
+        else if (e.think <= 0) { e.think = .25 + Math.random() * .12; e.goal = tacticStep(e, tgt, dist); }
+        const nd = e.goal ? null : navDir(e);
+        if (nd) { mx = nd[0]; mz = nd[1]; hurry = dist > 16; }
+        else if (e.goal && (e.goal[0] || e.goal[1])) { mx = e.goal[0]; mz = e.goal[1]; }
+        else if (e.goal) { mx = -fz * e.strafe * .3; mz = fx * e.strafe * .3; } // in a good spot: small steps side to side
+        else if (dist > 8) { mx = fx; mz = fz; }
+        // someone is aiming right at this robot: it may jump aside
+        if (e.dodgeCd <= 0 && e.los && dist < 35) for (const pl of players) {
+          if (!pl.alive || pl.team === e.team) continue;
+          const v = viewDir(pl, tv3), ex = e.p.x - pl.p.x, ey = e.p.y + 1.1 * e.s - pl.p.y - EYE, ez = e.p.z - pl.p.z, el = Math.hypot(ex, ey, ez);
+          if (el < 35 && (ex * v.x + ey * v.y + ez * v.z) / el > .995) {
+            e.dodgeCd = 1.2 + Math.random() * 1.3;
+            if (Math.random() < .55) { e.dodgeT = .45; e.strafe = Math.random() < .5 ? 1 : -1; if (e.onGround && Math.random() < .35) e.v.y = JUMP * .75; }
+            break;
+          }
+        }
+        if (e.dodgeT > 0) { e.dodgeT -= dt; mx = -fz * e.strafe * 1.4; mz = fx * e.strafe * 1.4; }
+        // the target is hiding behind something: lob a bomb where it was last seen (or, close up, where it is heard)
+        e.bombT -= dt;
+        if (e.bombT <= 0 && !e.los && dist > 4 && dist < 20 && (e.seenT < 6 || dist < 12) && bombs.length < 12) {
+          throwBomb(e, e.seenT < 6 ? e.seen : tgt.p); e.bombT = (e.boss ? 4 : 9) + Math.random() * 6;
+        }
+      } else {
+        const want = e.boss ? 6 : 8;
+        const nd = (!e.los || dist > 20) ? navDir(e) : null; // can't see them: follow the path through doors and streets
+        if (nd) { mx = nd[0]; mz = nd[1]; hurry = dist > 16; }
+        else if (dist > want + 2) { mx = fx; mz = fz; }
+        else if (dist < want - 3) { mx = -fx; mz = -fz; }
+        else { mx = -fz * e.strafe * .8; mz = fx * e.strafe * .8; }
+      }
       if (e.sidestep > 0) { e.sidestep -= dt; mx = -fz * e.strafe; mz = fx * e.strafe; }
     }
-    const sp = (dd.speed + Math.min(wave * .06, .8)) * (e.boss ? .7 : 1) * (e.aimT > 0 ? .3 : 1) * (nd && dist > 16 ? 1.7 : 1); // hurry while far away
+    const sp = (dd.speed + Math.min(wave * .06, .8)) * (e.boss ? .7 : 1) * (e.aimT > 0 ? .3 : 1) * (hurry ? 1.7 : 1); // hurry while far away
     const k = Math.min(1, dt * (e.onGround ? 8 : 2));
     e.v.x += (mx * sp - e.v.x) * k; e.v.z += (mz * sp - e.v.z) * k;
     const ox = e.p.x, oz = e.p.z;
     moveBody(e, dt, true);
-    if (e.hitWall && e.onGround) { e.stuck += dt; if (e.stuck > 1) { e.stuck = 0; e.sidestep = 1.2; e.strafe *= -1; } } else e.stuck = Math.max(0, e.stuck - dt);
-    // keep bots from overlapping
-    for (const o of enemies) if (o !== e) {
+    if (e.hitWall && e.onGround) { e.stuck += dt; if (e.stuck > 1) { e.stuck = 0; e.sidestep = 1.2; e.strafe *= -1; e.goal = null; } } else e.stuck = Math.max(0, e.stuck - dt);
+    // keep robots from standing inside each other
+    crowdNear(e.p.x, e.p.z, o => {
+      if (o === e) return;
       const ax = e.p.x - o.p.x, az = e.p.z - o.p.z, dd2 = Math.hypot(ax, az), min = e.hw + o.hw;
       if (dd2 < min && dd2 > 0.001) { const push = (min - dd2) * .5; tv.set(e.p.x + ax / dd2 * push, e.p.y, e.p.z + az / dd2 * push); if (!collides(tv, e.hw, e.h)) e.p.copy(tv); }
-    }
+    });
     const moved = Math.hypot(e.p.x - ox, e.p.z - oz) / Math.max(dt, 1e-4);
     e.walk += moved * dt * 3.2;
     const sw = Math.sin(e.walk) * Math.min(1, moved / 2) * .7;
-    e.legL.rotation.x = sw; e.legR.rotation.x = -sw; e.armL.rotation.x = -sw * .8;
+    const cx = e.p.x - camera.position.x, cz = e.p.z - camera.position.z;
+    e.g.visible = cx * cx + cz * cz < far2; // beyond the fog nobody can see it: don't draw it
+    if (e.g.visible) { e.legL.rotation.x = sw; e.legR.rotation.x = -sw; e.armL.rotation.x += (-sw * .8 - e.armL.rotation.x) * Math.min(1, dt * 6); }
     e.g.position.copy(e.p); if (tgt) e.g.rotation.y = Math.atan2(dx, dzz);
     // shooting: raise arm, then fire a slow glowing cube
     e.shootT -= dt;
     if (e.aimT > 0) {
       e.aimT -= dt; e.armR.rotation.x += (-Math.PI / 2 - e.armR.rotation.x) * Math.min(1, dt * 12);
-      if (e.aimT <= 0 && pe) fireEnemy(e, pe, dd);
+      if (e.aimT <= 0 && tgt && stillHere(tgt)) fireEnemy(e, tgt, dd);
     } else {
       e.armR.rotation.x += (sw * .8 - e.armR.rotation.x) * Math.min(1, dt * 8);
       if (e.shootT <= 0 && pe) {
-        e.shootT = dd.shootGap + Math.random() * dd.rand;
+        const sharp = tac && e.role === 'sharp';
+        e.shootT = dd.shootGap * (sharp ? 1.25 : 1) + Math.random() * dd.rand;
         const from = tv2.set(e.p.x, e.p.y + 1.7 * e.s, e.p.z), dir = tv.copy(pe).sub(from), len = dir.length();
-        if (len < 28) { dir.normalize(); const h = raycast(from, dir, len); if (!h || h.t > len - .3) e.aimT = .55; }
+        if (len < (sharp ? 42 : 28)) { dir.normalize(); const h = raycast(from, dir, len); if (!h || h.t > len - .3) e.aimT = sharp ? .4 : .55; }
       }
     }
     if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) for (const m of e.mats) m.emissive.setHex(0); }
@@ -1744,27 +2253,35 @@ const shotMat = new T.MeshBasicMaterial({ color: 0xffc04a, fog: false });
 const shotGlowMat = new T.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .35, depthWrite: false, fog: false });
 function shotMesh(pos) { const m = new T.Mesh(shotGeo, shotMat); m.add(new T.Mesh(shotGlowGeo, shotGlowMat)); m.position.copy(pos); scene.add(m); return m; }
 function zapAt(pos) { const dist = pos.distanceTo(player.p); sfx.zap(Math.max(.2, 1 - dist / 30)); }
-function fireEnemy(e, target, dd) {
+function fireEnemy(e, tgt, dd) {
   const s = e.s, from = new T.Vector3(e.p.x + Math.sin(e.g.rotation.y) * .7 * s, e.p.y + 1.45 * s, e.p.z + Math.cos(e.g.rotation.y) * .7 * s);
-  const n = e.boss ? 3 : 1;
+  const tac = !!dd.tactics, target = aimPoint(tgt, new T.Vector3());
+  const speed = dd.shotSpeed * (e.boss ? .85 : 1) * (tac && e.role === 'sharp' ? 1.35 : 1);
+  if (tac) { // HARD: aim where the target is running to
+    const vel = tgt.bot ? tgt.v : tgt === player ? player.v : tgt.vel;
+    if (vel) { const t = from.distanceTo(target) / speed * .85; target.x += vel.x * t; target.z += vel.z * t; }
+  }
+  const n = e.boss ? 3 : tac && e.role === 'rush' ? 2 : 1, spread = dd.spread * (tac && e.role === 'sharp' ? .4 : 1);
   for (let i = 0; i < n; i++) {
     const dir = target.clone().sub(from).normalize();
-    dir.x += (Math.random() - .5) * dd.spread * 2; dir.y += (Math.random() - .5) * dd.spread; dir.z += (Math.random() - .5) * dd.spread * 2;
-    if (n > 1) dir.applyAxisAngle(new T.Vector3(0, 1, 0), (i - 1) * .2);
+    dir.x += (Math.random() - .5) * spread * 2; dir.y += (Math.random() - .5) * spread; dir.z += (Math.random() - .5) * spread * 2;
+    if (n > 1) dir.applyAxisAngle(new T.Vector3(0, 1, 0), (i - (n - 1) / 2) * .2);
     dir.normalize();
-    const v = dir.multiplyScalar(dd.shotSpeed * (e.boss ? .85 : 1)), id = net.nextId++;
+    const v = dir.multiplyScalar(speed), id = net.nextId++;
     shots.push({ id, m: shotMesh(from), v, life: 5, team: e.team, by: e.id });
     ev('sh', id, r2(from.x), r2(from.y), r2(from.z), r2(v.x), r2(v.y), r2(v.z));
   }
   zapAt(from); ev('zap', r2(from.x), r2(from.y), r2(from.z));
+  if (tac && e.role === 'sharp') e.hideT = 1.2 + Math.random(); // duck back into cover after a shot
 }
 const inBox = (q, a, pad) => Math.abs(q.x - a.p.x) < a.hw + pad && Math.abs(q.z - a.p.z) < a.hw + pad && q.y > a.p.y - pad && q.y < a.p.y + (a.bot ? 1.95 * a.s : a.h) + pad;
 function updateShots(dt) {
-  const pad = .14;
+  const pad = .14, far2 = (scene.fog.far + 4) ** 2;
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i]; s.life -= dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += dt * 6; s.m.rotation.y += dt * 4;
     const q = s.m.position; let gone = s.life <= 0;
-    if (!gone && getM(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)) !== AIR) { burst(q, [0xffc04a, 0xff7a1a], 5, 2, .08, .4); gone = true; }
+    const cx = q.x - camera.position.x, cz = q.z - camera.position.z; s.m.visible = cx * cx + cz * cz < far2;
+    if (!gone && getM(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)) !== AIR) { if (s.m.visible) burst(q, [0xffc04a, 0xff7a1a], 5, 2, .08, .4); gone = true; }
     if (!gone) for (const pl of players) {
       if (!pl.alive || pl.team === s.team || !inBox(q, pl, pad)) continue;
       if (pl === player && state !== 'play' && net.role === 'solo') continue;
@@ -1775,6 +2292,66 @@ function updateShots(dt) {
       gone = true; ev('shx', s.id); e.hp--; e.lastBy = -1; e.lastTeam = s.team; e.flash = .12; for (const m of e.mats) m.emissive.setHex(0x888888); break;
     }
     if (gone) { scene.remove(s.m); shots.splice(i, 1); }
+  }
+}
+/* ---------------- bombs: robots lob them on HARD, and players have the BOMB launcher ---------------- */
+const BOMBG = 18, bombs = [];
+const bombGeo = new T.BoxGeometry(.36, .36, .36);
+const bombMats = [new T.MeshLambertMaterial({ color: 0x2a2e36 }), new T.MeshLambertMaterial({ color: 0x3d7a34 })];
+const bombLits = [new T.MeshBasicMaterial({ color: 0xff3a2a }), new T.MeshBasicMaterial({ color: 0xffe14a })];
+function bombMesh(kind, pos) {
+  const m = new T.Mesh(bombGeo, bombMats[kind]), l = new T.Mesh(geo(.14, .14, .14), bombLits[kind]);
+  l.position.y = .22; m.add(l); m.userData.lit = l; m.position.copy(pos); scene.add(m); return m;
+}
+// the speed that throws something from a to b in a nice arc
+function lob(a, b) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z), t = Math.max(.7, Math.min(1.6, d / 10));
+  return new T.Vector3((b.x - a.x) / t, (b.y - a.y) / t + .5 * BOMBG * t, (b.z - a.z) / t);
+}
+// kind 0: a robot's bomb, 1: a player's bomb. The host runs it and tells everyone; joined phones only draw it.
+function spawnBomb(kind, by, team, from, v) {
+  const id = net.nextId++;
+  bombs.push({ id, kind, by, team, m: bombMesh(kind, from), v: v.clone(), life: 3.2 });
+  ev('bm', id, kind, by, r2(from.x), r2(from.y), r2(from.z), r2(v.x), r2(v.y), r2(v.z));
+  if (kind === 0) { const d = from.distanceTo(player.p); if (d < 30) sfx.lob(Math.max(.25, 1 - d / 30)); }
+}
+function throwBomb(e, at) {
+  const from = new T.Vector3(e.p.x, e.p.y + 1.9 * e.s, e.p.z);
+  e.armL.rotation.x = -2.4; // throwing arm up
+  spawnBomb(0, -1, e.team, from, lob(from, tv4.set(at.x, at.y + .4, at.z)));
+}
+function updateBombs(dt) {
+  const host = net.role !== 'client';
+  for (let i = bombs.length - 1; i >= 0; i--) {
+    const b = bombs[i]; b.life -= dt; b.v.y = Math.max(b.v.y - BOMBG * dt, -30);
+    const q = b.m.position; q.addScaledVector(b.v, dt); b.m.rotation.x += dt * 5; b.m.rotation.z += dt * 3;
+    b.m.userData.lit.visible = Math.floor(b.life * 8) % 2 === 0;
+    let boom = b.life <= 0 || q.y < .5 || solid(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z));
+    if (!boom && host) for (const a of foesOf(b.team)) if (inBox(q, a, .25)) { boom = true; break; }
+    if (!boom) continue;
+    scene.remove(b.m); bombs.splice(i, 1);
+    if (host && !b.local) { ev('bmx', b.id); explode(b, q.clone()); }
+  }
+}
+function explode(b, q) {
+  const big = b.kind === 1, r = big ? 3.2 : 2.6;
+  fx(-1, q, big ? [0xffe14a, 0xff8a2a, 0xffffff] : [0xff5a2a, 0xffb03a, 0x3a3a3a], big ? 46 : 36, 8, .2, 1.1, 'bang');
+  const pd = q.distanceTo(player.p); if (pd < 12) shake = Math.max(shake, .45 * (1 - pd / 12));
+  for (const a of foesOf(b.team)) {
+    const c = center(a, new T.Vector3()), d = c.distanceTo(q); if (d > r) continue;
+    if (a.bot) {
+      if (!enemies.includes(a)) continue;
+      a.hp -= big ? 1 + 2.5 * (1 - d / r) : 1.5; a.lastBy = b.by; a.lastTeam = b.team; a.flash = .12; for (const m of a.mats) m.emissive.setHex(0x888888);
+      const k = c.sub(q).setY(0).normalize(); a.v.x += k.x * 6; a.v.z += k.z * 6; if (!a.boss) a.v.y = 5;
+    } else damagePlayer(a, big && d < r / 2 ? 2 : 1, b.by, b.team);
+  }
+  // weak blocks near the middle break, the ones players build too
+  const br = big ? 1.7 : 1.3, lim = big ? 3 : 2, R = Math.ceil(br);
+  for (let x = -R; x <= R; x++) for (let y = -R; y <= R; y++) for (let z = -R; z <= R; z++) {
+    if (x * x + y * y + z * z > br * br) continue;
+    const X = Math.floor(q.x) + x, Y = Math.floor(q.y) + y, Z = Math.floor(q.z) + z;
+    if (Y < 1 || !breakable(X, Y, Z, 0) || (BHP[getM(X, Y, Z)] || 2) > lim) continue;
+    blockDmg.delete(idx(X, Y, Z)); setBlock(X, Y, Z, AIR);
   }
 }
 function hurtFx() { shake = .35; ouch(); sfx.hurt(); }
@@ -1807,7 +2384,8 @@ function killEnemy(e) {
   const killer = players.find(o => o.id === e.lastBy); if (killer) killer.kills++;
   if (e.team === 'bot') {
     score += e.boss ? 1000 : 100;
-    if (e.boss || Math.random() < (players.some(p => p.alive && p.hp <= 4) ? .6 : .25)) dropHeart(c);
+    const p = (players.some(p => p.alive && p.hp <= 4) ? .6 : .25) * Math.min(1, 16 / Math.max(16, waveN)); // fewer hearts each when waves are huge
+    if (e.boss || Math.random() < p) dropHeart(c);
   } else if (net.mode === 'tvt' && e.lastTeam && e.lastTeam !== e.team && net.teamScore[e.lastTeam] !== undefined) net.teamScore[e.lastTeam]++;
   if (e.boss) shake = .5;
 }
@@ -1852,69 +2430,119 @@ function updateHearts(dt, pickup = true) {
 const camPos = new T.Vector3(), camDir = new T.Vector3(), muzzle = new T.Vector3();
 function aimRay() { camera.getWorldPosition(camPos); camera.getWorldDirection(camDir); }
 const breakable = (x, y, z, t) => { const b = getM(x, y, z); return !(b === BED || b === AIR || (BHP[b] || 2) >= 99 || x <= 0 || z <= 0 || x >= W - 1 || z >= D - 1 || t > 20); };
-// a laser hit someone (host): robots and players on the other team lose health
-function hitActor(shooter, a, dir, end) {
+// a shot hit someone (host): robots and players on the other team lose health
+function hitActor(shooter, a, dir, end, dmg = 1, wi = 0) {
   const by = shooter === player ? -1 : shooter.id;
-  fx(by, end, [0xffffff, 0x6ff3ff], 4, 2.5, .07, .35, 'hit');
+  fx(by, end, [0xffffff, WEAPONS[wi].col], 4, 2.5, .07, .35, 'hit');
   if (a.bot) {
     if (!enemies.includes(a) || a.team === shooter.team) return;
-    a.hp--; a.flash = .12; for (const m of a.mats) m.emissive.setHex(0x888888);
-    a.v.x += dir.x * 4; a.v.z += dir.z * 4; if (a.onGround && !a.boss) a.v.y = 3;
+    a.hp -= dmg; a.flash = .12; for (const m of a.mats) m.emissive.setHex(0x888888);
+    const kb = Math.min(2, dmg); a.v.x += dir.x * 4 * kb; a.v.z += dir.z * 4 * kb; if (a.onGround && !a.boss) a.v.y = 3;
     a.lastBy = shooter.id; a.lastTeam = shooter.team;
-    if (a.hp <= 0) killEnemy(a);
-  } else if (players.includes(a) && a.team !== shooter.team) damagePlayer(a, 1, shooter.id, shooter.team);
+    if (DIFF[diff].tactics && Math.random() < .5) a.hideT = 1 + Math.random(); // HARD: robots duck for cover when they get hit
+    if (a.hp <= 1e-6) killEnemy(a);
+  } else if (players.includes(a) && a.team !== shooter.team) damagePlayer(a, Math.min(3, Math.max(1, Math.round(dmg))), shooter.id, shooter.team);
 }
-// a laser hit a block (host): it cracks, and breaks after a few hits
-function hitBlock(shooter, x, y, z, end) {
+// a shot hit a block (host): it cracks, and breaks after enough damage
+function hitBlock(shooter, x, y, z, end, amt = 1) {
   const by = shooter === player ? -1 : shooter.id;
   if (!breakable(x, y, z, 0)) { fx(by, end, [0x999999], 3, 1.5, .06, .3); return; }
-  const b = getM(x, y, z), key = idx(x, y, z), dmg = (blockDmg.get(key) || 0) + 1, cols = BCOL[b] || [0x888888];
-  if (dmg >= (BHP[b] || 2)) {
+  const b = getM(x, y, z), key = idx(x, y, z), dmg = (blockDmg.get(key) || 0) + amt, cols = BCOL[b] || [0x888888];
+  if (dmg >= (BHP[b] || 2) - 1e-6) {
     blockDmg.delete(key); setBlock(x, y, z, AIR);
     fx(-1, new T.Vector3(x + .5, y + .5, z + .5), cols, 14, 4, .14, .9, 'brk');
   } else { blockDmg.set(key, dmg); fx(by, end, cols, 4, 2, .08, .5, 'crack'); }
 }
-function shoot() {
-  fireCd = .19; recoil = 1; flashT = .05; sfx.shoot();
-  aimRay();
-  const bh = raycast(camPos, camDir, 45), maxT = bh ? bh.t : 45, foes = foesOf(player.team);
-  let best = null, bestT = maxT;
+// robots and players of the other team along a line, nearest first
+function alongRay(o, dir, maxT, foes) {
+  const out = [];
   for (const e of foes) {
-    const t = rayBox(camPos, camDir, tv.set(e.p.x - e.hw - .05, e.p.y, e.p.z - e.hw - .05), tv2.set(e.p.x + e.hw + .05, e.p.y + boxH(e), e.p.z + e.hw + .05));
-    if (t !== null && t < bestT) { bestT = t; best = e; }
+    const t = rayBox(o, dir, tv.set(e.p.x - e.hw - .05, e.p.y, e.p.z - e.hw - .05), tv2.set(e.p.x + e.hw + .05, e.p.y + boxH(e), e.p.z + e.hw + .05));
+    if (t !== null && t < maxT) out.push([t, e]);
   }
-  if (!best) { // gentle aim help: shots curve onto a robot (or a player on the other team) close to the crosshair
-    let bestA = remote ? Math.max(.2, DIFF[diff].assist) : touchMode ? Math.max(.17, DIFF[diff].assist) : DIFF[diff].assist;
-    for (const e of foes) {
-      const c = center(e, new T.Vector3()), to = c.clone().sub(camPos), d = to.length();
-      if (d > 40) continue; to.normalize(); const a = Math.acos(Math.max(-1, Math.min(1, to.dot(camDir))));
-      if (a < bestA) { const h = raycast(camPos, to, d); if (!h || h.t > d - .6) { bestA = a; best = e; bestT = d; } }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+// gentle aim help: a shot curves onto a robot (or a player on the other team) close to the crosshair
+function assistTarget(range, foes) {
+  let bestA = remote ? Math.max(.2, DIFF[diff].assist) : touchMode ? Math.max(.17, DIFF[diff].assist) : DIFF[diff].assist, best = null, bestT = 0;
+  for (const e of foes) {
+    const c = center(e, new T.Vector3()), to = c.clone().sub(camPos), d = to.length();
+    if (d > range) continue; to.normalize(); const a = Math.acos(Math.max(-1, Math.min(1, to.dot(camDir))));
+    if (a < bestA) { const h = raycast(camPos, to, d); if (!h || h.t > d - .6) { bestA = a; best = e; bestT = d; } }
+  }
+  return best ? [bestT, best] : null;
+}
+const a3 = v => [r2(v.x), r2(v.y), r2(v.z)];
+function shoot() {
+  const w = WEAPONS[wpn];
+  if (w.heat && overheat) { fireCd = .25; showWname('TOO HOT! WAIT A MOMENT'); return; }
+  fireCd = w.cd; recoil = w.recoil; flashT = .05; sfx[w.snd]();
+  if (w.heat) { heat = Math.min(1, heat + w.heat); if (heat >= 1) { overheat = true; sfx.hot(); showWname('TOO HOT! WAIT A MOMENT'); } }
+  aimRay();
+  gun.updateMatrixWorld(); muzzle.set(0, .01, w.muz); gun.localToWorld(muzzle);
+  if (w.bomb) return fireBomb();
+  const client = net.role === 'client', foes = foesOf(player.team), hits = new Map(), blocksHit = new Map(), ends = [], zaps = [];
+  const right = new T.Vector3().crossVectors(camDir, camera.up).normalize(), up = new T.Vector3().crossVectors(right, camDir).normalize();
+  let primary = null, primaryEnd = null;
+  for (let k = 0; k < (w.pellets || 1); k++) {
+    const dir = camDir.clone();
+    if (w.pellets && k > 0) { const a = k / (w.pellets - 1) * Math.PI * 2, r = w.spread * (.55 + Math.random() * .45); dir.addScaledVector(right, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize(); }
+    else if (w.spread && !w.pellets) dir.addScaledVector(right, (Math.random() - .5) * 2 * w.spread).addScaledVector(up, (Math.random() - .5) * 2 * w.spread).normalize();
+    const bh = raycast(camPos, dir, w.range), maxT = bh ? bh.t : w.range;
+    let got = alongRay(camPos, dir, maxT, foes).slice(0, w.pierce || 1), assisted = false;
+    if (!got.length && k === 0) { const a = assistTarget(Math.min(w.range, 40), foes); if (a) { got = [a]; assisted = true; } }
+    if (got.length) {
+      for (const [, e] of got) hits.set(e, (hits.get(e) || 0) + w.dmg);
+      const [t, e] = got[got.length - 1], end = assisted ? center(e, new T.Vector3()) : camPos.clone().addScaledVector(dir, t);
+      if (k === 0) { primary = got[0][1]; primaryEnd = end; }
+      ends.push(end);
+    } else if (bh) {
+      const end = camPos.clone().addScaledVector(dir, bh.t), key = idx(bh.x, bh.y, bh.z), o = blocksHit.get(key);
+      if (o) o.n++; else blocksHit.set(key, { x: bh.x, y: bh.y, z: bh.z, n: 1, end, t: bh.t });
+      if (k === 0) primaryEnd = end;
+      ends.push(end);
+    } else ends.push(camPos.clone().addScaledVector(dir, w.range));
+  }
+  // the zapper's lightning jumps on to more robots close by
+  if (w.chain && primary) {
+    let from = primary; const done = new Set([primary]);
+    for (let c = 0; c < w.chain; c++) {
+      const fc = center(from, new T.Vector3()); let best = null, bd = w.chainR;
+      for (const e of foes) {
+        if (done.has(e)) continue; const ec = center(e, new T.Vector3()), d = ec.distanceTo(fc); if (d >= bd) continue;
+        const h = raycast(fc, ec.clone().sub(fc).normalize(), d); if (h && h.t < d - .5) continue;
+        bd = d; best = e;
+      }
+      if (!best) break;
+      done.add(best); hits.set(best, (hits.get(best) || 0) + w.chainDmg); zaps.push([fc, center(best, new T.Vector3())]); from = best;
     }
   }
-  gun.updateMatrixWorld(); muzzle.set(0, .01, -.55); gun.localToWorld(muzzle);
-  const client = net.role === 'client', a3 = v => [r2(v.x), r2(v.y), r2(v.z)];
-  if (best) {
-    const end = center(best, new T.Vector3());
-    if (bestT < maxT) end.copy(camPos).addScaledVector(camDir, bestT);
-    hitMark();
-    if (client) {
-      tracer(muzzle, end); burst(end, [0xffffff, 0x6ff3ff], 4, 2.5, .07, .35); sfx.hit();
-      sendHost({ t: 'shot', a: a3(muzzle), b: a3(end), d: a3(camDir), h: best.id, k: best.bot ? 1 : 0 });
-    } else { tracerAll(-1, muzzle, end); hitActor(player, best, camDir, end); }
-  } else if (bh) {
-    const end = camPos.clone().addScaledVector(camDir, bh.t);
-    if (client) {
-      tracer(muzzle, end);
-      if (breakable(bh.x, bh.y, bh.z, bh.t)) { const cols = BCOL[getM(bh.x, bh.y, bh.z)] || [0x888888]; burst(end, cols, 4, 2, .08, .5); sfx.crack(); sendHost({ t: 'shot', a: a3(muzzle), b: a3(end), x: bh.x, y: bh.y, z: bh.z }); }
-      else { burst(end, [0x999999], 3, 1.5, .06, .3); sendHost({ t: 'shot', a: a3(muzzle), b: a3(end) }); }
-    } else {
-      tracerAll(-1, muzzle, end);
-      if (breakable(bh.x, bh.y, bh.z, bh.t)) hitBlock(player, bh.x, bh.y, bh.z, end); else fx(-1, end, [0x999999], 3, 1.5, .06, .3);
-    }
+  if (hits.size) hitMark();
+  if (client) {
+    for (const end of ends) tracer(muzzle, end, wpn); for (const [a, b] of zaps) tracer(a, b, ZAP);
+    for (const [e] of hits) { burst(center(e, new T.Vector3()), [0xffffff, w.col], 4, 2.5, .07, .35); sfx.hit(); }
+    for (const b of blocksHit.values()) { if (breakable(b.x, b.y, b.z, b.t)) { burst(b.end, BCOL[getM(b.x, b.y, b.z)] || [0x888888], 4, 2, .08, .5); sfx.crack(); } else burst(b.end, [0x999999], 3, 1.5, .06, .3); }
+    const m = { t: 'shot', w: wpn, a: a3(muzzle), b: a3(primaryEnd || ends[0]), d: a3(camDir) };
+    if (primary) { m.h = primary.id; m.k = primary.bot ? 1 : 0; }
+    if (hits.size) m.hs = [...hits].map(([e, dmg]) => [e.id, e.bot ? 1 : 0, r2(dmg)]);
+    const bl = [...blocksHit.values()].filter(b => breakable(b.x, b.y, b.z, b.t)); if (bl.length) m.bl = bl.map(b => [b.x, b.y, b.z, b.n]);
+    if (ends.length > 1) m.e = ends.slice(1).map(a3);
+    if (zaps.length) m.z = zaps.map(([a, b]) => [...a3(a), ...a3(b)]);
+    sendHost(m);
   } else {
-    const end = camPos.clone().addScaledVector(camDir, 45);
-    if (client) { tracer(muzzle, end); sendHost({ t: 'shot', a: a3(muzzle), b: a3(end) }); } else tracerAll(-1, muzzle, end);
+    for (const end of ends) tracerAll(-1, muzzle, end, wpn); for (const [a, b] of zaps) tracerAll(-1, a, b, ZAP);
+    for (const [e, dmg] of hits) hitActor(player, e, camDir, center(e, new T.Vector3()), dmg, wpn);
+    for (const b of blocksHit.values()) { if (breakable(b.x, b.y, b.z, b.t)) hitBlock(player, b.x, b.y, b.z, b.end, w.block * b.n); else fx(-1, b.end, [0x999999], 3, 1.5, .06, .3); }
   }
+}
+// the BOMB launcher: the bomb flies in an arc and bursts where it lands (or on a robot)
+function fireBomb() {
+  const v = camDir.clone().multiplyScalar(17); v.y += 4.5;
+  const from = muzzle.clone();
+  if (net.role === 'client') {
+    bombs.push({ id: -1, kind: 1, by: net.id, team: player.team, m: bombMesh(1, from), v, life: 3.2, local: true });
+    sendHost({ t: 'bomb', a: a3(from), v: a3(v) });
+  } else spawnBomb(1, player.id, player.team, from, v);
 }
 // can a block go here? not inside a block, a player or a robot
 function canPlace(x, y, z) {
@@ -1949,10 +2577,10 @@ function localUpdate(dt) {
     to.normalize(); const a = Math.acos(Math.max(-1, Math.min(1, to.dot(camDir)))); if (a < nearA) { nearA = a; near = e; }
   }
   const curve = v => Math.sign(v) * Math.pow(Math.abs(v), 1.6);
-  const slow = near ? (diff === 'easy' ? .5 : .7) : 1;
+  const slow = (near ? (diff === 'easy' ? .5 : .7) : 1) * camera.fov / baseFov; // aiming is finer when the LONG SHOT zooms in
   player.yaw -= curve(inp.lx) * 2.9 * slow * dt;
   player.pitch -= curve(inp.ly) * 2.1 * slow * dt;
-  const ts = .0055 * (near ? .65 : 1); player.yaw -= lookDX * ts; player.pitch -= lookDY * ts; lookDX = lookDY = 0;
+  const ts = .0055 * (near ? .65 : 1) * camera.fov / baseFov; player.yaw -= lookDX * ts; player.pitch -= lookDY * ts; lookDX = lookDY = 0;
   const tl = held('ArrowLeft'), tr = held('ArrowRight');
   turnHold = tl || tr ? turnHold + dt : 0;
   const turnRate = (remote ? Math.min(1, .45 + turnHold * 1.4) * 2.3 : 2.4) * (near && remote ? .6 : 1);
@@ -1987,7 +2615,8 @@ function localUpdate(dt) {
 
   // act
   fireCd -= dt; placeCd -= dt;
-  if (inp.fire && fireCd <= 0) shoot();
+  weaponTick(dt, inp.fire);
+  if (inp.fire && fireCd <= 0 && switchT <= 0) shoot();
   if (inp.place && placeCd <= 0) placeBlock();
 }
 // friends' characters glide to where their phones say they are
@@ -2009,6 +2638,7 @@ function hostSim(dt) {
   updateNav(dt);
   updateEnemies(dt);
   updateShots(dt);
+  updateBombs(dt);
   updateHearts(dt);
   for (const pl of players) {
     if (pl !== player) animPeer(pl, dt);
@@ -2037,12 +2667,18 @@ function hostSim(dt) {
   for (const e of [...enemies]) if (e.hp <= 0) killEnemy(e);
 }
 function waves(dt) {
-  const np = Math.max(1, players.length), cap = Math.min(13, 7 + 3 * (np - 1));
+  const np = Math.max(1, players.length);
+  // robots on the field at once: more every wave, with no top limit; only the smoothness guard can hold new ones back
+  const want = Math.floor((6 + (diff === 'hard' ? 2 : 1.6) * wave) * (1 + .4 * (np - 1))), cap = Math.max(Math.min(want, 20), Math.min(want, perf.cap));
   if (toSpawn > 0) {
     spawnT -= dt;
     if (spawnT <= 0 && enemies.length < cap) {
-      const boss = bossDue && toSpawn === 1; if (boss) { bossDue = false; bannerAll('BOSS BOT!', '', 1600); }
-      if (spawnEnemy(boss)) toSpawn--; spawnT = 1.1 / (1 + .3 * (np - 1));
+      if (toSpawn <= bossLeft) { if (spawnEnemy(true, 1)) { toSpawn--; bossLeft--; bannerAll('BOSS BOT!', '', 1600); } }
+      else {
+        const group = Math.min(toSpawn - bossLeft, cap - enemies.length, diff === 'hard' ? 2 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2));
+        toSpawn -= spawnEnemy(false, group);
+      }
+      spawnT = Math.max(.3, 1.3 / (1 + wave * .06)) / (1 + .3 * (np - 1));
     }
   } else if (!enemies.length) {
     if (betweenT === 0) {
@@ -2058,8 +2694,11 @@ function placeCamera(dt) {
   camera.position.set(player.p.x + sx, player.p.y + EYE + sy + Math.abs(Math.sin(bob)) * .05, player.p.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   recoil = Math.max(0, recoil - dt * 7);
-  gun.position.set(Math.min(.24, .3 * camera.aspect) + Math.sin(bob) * .015, -.24 - Math.abs(Math.cos(bob)) * .015 - recoil * .01, -.5 + recoil * .05);
+  gun.position.set(Math.min(.24, .3 * camera.aspect) + Math.sin(bob) * .015, -.24 - Math.abs(Math.cos(bob)) * .015 - recoil * .01 - switchT * 1.1, -.5 + recoil * .05);
   gun.rotation.x = recoil * .12;
+  const zoom = WEAPONS[wpn].zoom && player.alive && state === 'play' ? WEAPONS[wpn].zoom : 1, fov = baseFov * zoom;
+  if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
+  $('scope').classList.toggle('on', zoom < 1);
   flashT -= dt; flash.visible = flashT > 0;
   // highlight the block you are looking at
   aimRay(); const h = player.alive ? raycast(camPos, camDir, 6) : null;
@@ -2071,12 +2710,14 @@ function menuCamera(dt) {
   const r = 26, cx = W / 2, cz = D / 2;
   camera.position.set(cx + Math.cos(menuT) * r, 22, cz + Math.sin(menuT) * r);
   camera.lookAt(cx, 6, cz); gun.visible = false; outline.visible = false;
+  if (camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
 }
 
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  const ms = now - last, dt = Math.min(.05, Math.max(0, ms / 1000)); last = now;
+  perfTick(ms, dt);
   pollPad();
   const mp = net.role !== 'solo' && net.inGame;
   if (state === 'play' || (mp && (state === 'pause' || state === 'dead'))) {
@@ -2091,6 +2732,7 @@ function frame(now) {
   updateParts(dt); updateSnow(dt);
   for (const t of tracers) if (t.t > 0) { t.t -= dt; t.m.material.opacity = Math.max(0, t.t / .09); if (t.t <= 0) t.m.visible = false; }
   clouds.position.x = (clouds.position.x + dt * .8) % 60;
+  flushChunks(); cullChunks();
   sun.position.set(camera.position.x + 60, camera.position.y + 70, camera.position.z - 50); sun.lookAt(camera.position);
   renderer.render(scene, camera);
 }
@@ -2262,7 +2904,7 @@ async function joinIp(ip) {
   if (net.role !== 'solo' || state !== 'lobby') { netStop(); return; } // pressed BACK while joining
   net.via = isIp ? 'lan' : 'rtc';
   net.role = 'client'; net.id = -1; net.inGame = false; net.roster = []; net.hostName = ''; net.silent = 0;
-  sendHost({ t: 'hello', name: player.name, v: 1, look: player.look });
+  sendHost({ t: 'hello', name: player.name, v: PROTO, look: player.look });
   showPanel('mpLobby'); renderLobby();
 }
 const joinTyped = () => joinIp($('mpIp').value);
@@ -2320,11 +2962,11 @@ function renderLobby() {
     ? (LAN && net.ips.length ? `${codeTxt} Friends tap JOIN A GAME and pick ${player.name}'s game${net.codeState === 'ok' ? ' or type the code' : ''}. Wi-Fi number: ${net.ips.join(' or ')}` : `${codeTxt} Friends tap JOIN A GAME and type the code.`)
     : net.hostName ? `You are in ${net.hostName}'s game. Waiting for ${net.hostName} to start...` : 'Joining...');
   $('mpCoop').setAttribute('aria-pressed', !tvt); $('mpTvt').setAttribute('aria-pressed', tvt);
-  $('mpEasy').setAttribute('aria-pressed', diff === 'easy'); $('mpNorm').setAttribute('aria-pressed', diff === 'normal');
+  $('mpEasy').setAttribute('aria-pressed', diff === 'easy'); $('mpNorm').setAttribute('aria-pressed', diff === 'normal'); $('mpHard').setAttribute('aria-pressed', diff === 'hard');
   $('mpHelp').classList.toggle('hide', !tvt); $('mpHelp').setAttribute('aria-pressed', net.helpers); $('mpHelp').textContent = tr('ROBOT HELPERS: ' + (net.helpers ? 'ON' : 'OFF'));
   $('mpTvtRow').classList.toggle('hide', !tvt); $('mpTime').textContent = tr(net.tlim + ' MINUTES'); $('mpCap').textContent = tr(net.cap ? net.cap + (net.cap === 1 ? ' PLAYER' : ' PLAYERS') : 'ANY NUMBER');
   $('mpMName').textContent = tr(MAP.name);
-  for (const id of ['mpCoop', 'mpTvt', 'mpEasy', 'mpNorm', 'mpHelp', 'mpMPrev', 'mpMNext', 'mpTime', 'mpCap']) $(id).disabled = !host;
+  for (const id of ['mpCoop', 'mpTvt', 'mpEasy', 'mpNorm', 'mpHard', 'mpHelp', 'mpMPrev', 'mpMNext', 'mpTime', 'mpCap']) $(id).disabled = !host;
   $('mpGoGame').classList.toggle('hide', !host); $('mpTeam').classList.toggle('hide', !tvt || (!host && net.id < 0));
   const over = tvt && net.cap && (teamCount('red') > net.cap || teamCount('blue') > net.cap);
   $('mpTip').textContent = tr(tvt ? (over ? `A team has more than ${net.cap} players. Move a player or raise the number per team to start.` : `Red team against blue team for ${net.tlim} minutes. The team with the most points when time runs out wins${net.helpers ? ' (robot helpers score too)' : ''}. ${host ? 'Tap a name to move that player to the other team.' : ''}`)
@@ -2355,6 +2997,7 @@ $('mpCoop').addEventListener('click', () => lobbySet(() => { net.mode = 'coop'; 
 $('mpTvt').addEventListener('click', () => lobbySet(() => { net.mode = 'tvt'; }));
 $('mpEasy').addEventListener('click', () => lobbySet(() => setDiff('easy')));
 $('mpNorm').addEventListener('click', () => lobbySet(() => setDiff('normal')));
+$('mpHard').addEventListener('click', () => lobbySet(() => setDiff('hard')));
 $('mpHelp').addEventListener('click', () => lobbySet(() => { net.helpers = !net.helpers; }));
 $('mpTime').addEventListener('click', () => lobbySet(() => { net.tlim = TIMES[(TIMES.indexOf(net.tlim) + 1) % TIMES.length]; }));
 $('mpCap').addEventListener('click', () => lobbySet(() => { net.cap = CAPS[(CAPS.indexOf(net.cap) + 1) % CAPS.length]; }));
@@ -2370,13 +3013,17 @@ function peerTeam(r) { return net.mode === 'tvt' ? r.team : 'you'; }
 const lookOf = id => { const r = net.roster.find(r => r.id === id); return r ? r.look : defaultLook(id); };
 function makePeer(id, name, team, look) {
   const pl = { id, name, team, look: cleanLook(look, id), local: false, p: new T.Vector3(), v: new T.Vector3(), tp: new T.Vector3(), hw: .3, h: 1.75, s: 1, yaw: 0, tyaw: 0, pitch: 0,
-    hp: 10, inv: 0, hurtT: 9, regen: 0, alive: true, respawnT: 0, kills: 0, rsN: 0, walk: 0, av: null, lookKey: '' };
+    hp: 10, inv: 0, hurtT: 9, regen: 0, alive: true, respawnT: 0, kills: 0, rsN: 0, walk: 0, av: null, lookKey: '', vel: new T.Vector3(), w: 0, slow: false, shotT: {}, stT: 0 };
   setPeerLook(pl); return pl;
 }
 function setPeerLook(pl) {
   if (pl.av) scene.remove(pl.av.g);
   const vest = net.mode === 'tvt' && TEAMCOL[pl.team] ? pl.team : null;
   pl.av = makeAvatar(pl.name, pl.look, vest); pl.lookKey = pl.team + '|' + pl.name + '|' + lookKey(pl.look); pl.av.g.position.copy(pl.p); scene.add(pl.av.g);
+  setPeerWeapon(pl, pl.w || 0);
+}
+function setPeerWeapon(pl, wi) {
+  pl.w = wi; if (pl.av && pl.av.strip) pl.av.strip.material.color.setHex(WEAPONS[wi].col);
 }
 function startMsg(pl, packed) {
   return { t: 'start', mode: net.mode, map: mapI, diff, helpers: net.helpers, goal: net.goal, tl: net.timeLeft, tlim: net.tlim, blocks: packed, wave, score, ts: [net.teamScore.red, net.teamScore.blue],
@@ -2391,7 +3038,7 @@ function mpStartGame() {
   wakeAudio(); loadMap(mapI); blockDmg.clear(); clearActors(); removePeers();
   net.inGame = true; net.over = false; net.winT = 0; net.events = []; net.teamScore = { red: 0, blue: 0 }; net.goal = net.helpers ? 20 : 10; net.helperT = { red: 0, blue: 0 };
   net.timeLeft = net.mode === 'tvt' ? net.tlim * 60 : null; net.lastSec = 0;
-  score = 0; wave = 0; toSpawn = 0; bossDue = false;
+  score = 0; wave = 0; toSpawn = 0; bossLeft = 0; heat = 0; overheat = false; showWeapon();
   const me = net.roster.find(r => r.id === 0); player.team = peerTeam(me || { team: 'red' }); player.kills = 0; player.name = me ? me.name : player.name;
   for (const r of net.roster) if (r.id !== 0) players.push(makePeer(r.id, r.name, peerTeam(r), r.look));
   for (const pl of players) spawnPl(pl, spreadIdx(pl));
@@ -2464,11 +3111,12 @@ function hostMsg(from, m) {
   switch (m.t) {
     case 'hello': {
       if (net.roster.some(r => r.id === from)) return;
+      if (m.v !== PROTO) { sendTo(from, { t: 'full', msg: 'Update Perang Robot Kotak on this phone to play with this friend.' }); setTimeout(() => kickPeer(from), 1500); return; }
       const first = teamCount('red') <= teamCount('blue') ? 'red' : 'blue', second = first === 'red' ? 'blue' : 'red';
       const team = teamRoom(first) ? first : teamRoom(second) ? second : null;
       if (!team) { sendTo(from, { t: 'full', msg: `Both teams are full (${net.cap} ${net.cap === 1 ? 'player' : 'players'} each).` }); setTimeout(() => kickPeer(from), 1500); return; }
       const r = { id: from, name: cleanName(m.name), team, look: cleanLook(m.look, from) };
-      net.roster.push(r); sendTo(from, { t: 'welcome', id: from });
+      net.roster.push(r); sendTo(from, { t: 'welcome', id: from, v: PROTO });
       broadcastLobby(); if (net.inGame) addLatePeer(r); else toast(`${r.name} joined!`);
       return;
     }
@@ -2483,17 +3131,45 @@ function hostMsg(from, m) {
   switch (m.t) {
     case 'st': // where a friend is
       if (m.rs !== pl.rsN || !pl.alive) return;
-      pl.tp.copy(vec(m.p)); pl.tyaw = num(m.y, -1e4, 1e4); pl.pitch = num(m.pi, -1.6, 1.6);
+      { const np = vec(m.p), now = performance.now(), gap = (now - pl.stT) / 1000; // how fast they run, so HARD robots can aim ahead
+        if (gap > .02 && gap < .5) pl.vel.set((np.x - pl.tp.x) / gap, 0, (np.z - pl.tp.z) / gap); pl.stT = now; pl.tp.copy(np); }
+      pl.tyaw = num(m.y, -1e4, 1e4); pl.pitch = num(m.pi, -1.6, 1.6); pl.slow = !!m.f;
+      { const wi = Number.isInteger(m.w) && WEAPONS[m.w] ? m.w : 0; if (wi !== pl.w) setPeerWeapon(pl, wi); }
       if (pl.tp.y < -3) spawnPl(pl, spreadIdx(pl));
       break;
-    case 'shot': { // a friend fired their blaster
+    case 'shot': { // a friend fired: their phone says what it hit; the host checks it fits that weapon
       if (!pl.alive) return;
-      const a = vec(m.a), b = vec(m.b); tracerAll(pl.id, a, b);
-      if (m.h !== undefined) {
-        const tgt = m.k ? enemies.find(e => e.id === m.h) : players.find(p => p.id === m.h);
-        const dir = b.clone().sub(a).normalize();
-        if (tgt && (tgt.bot ? tgt.hp > 0 : tgt.alive)) hitActor(pl, tgt, dir, b);
-      } else if (m.x !== undefined) hitBlock(pl, num(m.x, 0, W - 1) | 0, num(m.y, 0, H - 1) | 0, num(m.z, 0, D - 1) | 0, b);
+      const wi = Number.isInteger(m.w) && WEAPONS[m.w] && !WEAPONS[m.w].bomb ? m.w : 0, w = WEAPONS[wi], now = performance.now();
+      if (now - (pl.shotT[wi] || 0) < w.cd * 700) return; // faster than that weapon can fire
+      pl.shotT[wi] = now;
+      const a = vec(m.a), b = vec(m.b), dir = b.clone().sub(a).normalize(); tracerAll(pl.id, a, b, wi);
+      for (const q of (Array.isArray(m.e) ? m.e : []).slice(0, (w.pellets || 1) - 1)) tracerAll(pl.id, a, vec(q), wi);
+      for (const q of (Array.isArray(m.z) ? m.z : []).slice(0, w.chain || 0)) if (Array.isArray(q)) tracerAll(pl.id, vec(q.slice(0, 3)), vec(q.slice(3, 6)), ZAP);
+      const list = (Array.isArray(m.hs) ? m.hs : m.h !== undefined ? [[m.h, m.k, w.dmg]] : []).slice(0, (w.pellets || 0) + (w.pierce || 1) + (w.chain || 0));
+      const most = w.pellets ? w.dmg * w.pellets : Math.max(w.dmg, w.chainDmg || 0), seen = new Set();
+      for (const q of list) {
+        if (!Array.isArray(q)) continue;
+        const tgt = q[1] ? enemies.find(e => e.id === q[0]) : players.find(p => p.id === q[0]);
+        if (!tgt || seen.has(tgt) || !(tgt.bot ? tgt.hp > 0 : tgt.alive)) continue; seen.add(tgt);
+        if (Math.hypot(tgt.p.x - pl.tp.x, tgt.p.z - pl.tp.z) > w.range + 8) continue; // (tp: where their phone last said they are)
+        hitActor(pl, tgt, dir, center(tgt, new T.Vector3()), num(q[2], 0, most), wi);
+      }
+      const bl = (Array.isArray(m.bl) ? m.bl : m.x !== undefined ? [[m.x, m.y, m.z, 1]] : []).slice(0, w.pellets || 1);
+      for (const q of bl) {
+        if (!Array.isArray(q)) continue;
+        const x = num(q[0], 0, W - 1) | 0, y = num(q[1], 0, H - 1) | 0, z = num(q[2], 0, D - 1) | 0;
+        if (Math.hypot(x + .5 - pl.tp.x, z + .5 - pl.tp.z) > 24) continue;
+        hitBlock(pl, x, y, z, new T.Vector3(x + .5, y + .5, z + .5), w.block * num(q[3], 1, w.pellets || 1));
+      }
+      break;
+    }
+    case 'bomb': { // a friend fired the BOMB launcher
+      if (!pl.alive) return;
+      const now = performance.now(); if (now - (pl.shotT[4] || 0) < WEAPONS[4].cd * 700) return; pl.shotT[4] = now;
+      const a = vec(m.a), v = new T.Vector3(num(m.v && m.v[0], -30, 30), num(m.v && m.v[1], -30, 30), num(m.v && m.v[2], -30, 30));
+      if (a.distanceTo(tv.set(pl.tp.x, pl.tp.y + EYE, pl.tp.z)) > 3.5) return;
+      if (v.length() > 26) v.setLength(26);
+      spawnBomb(1, pl.id, pl.team, a, v);
       break;
     }
     case 'place': { // a friend built a block
@@ -2506,7 +3182,7 @@ function hostMsg(from, m) {
 }
 function clientMsg(m) {
   switch (m.t) {
-    case 'welcome': net.id = player.id = +m.id; renderLobby(); break;
+    case 'welcome': if (m.v !== PROTO) { leaveMp('The host has an older Perang Robot Kotak. Update the app on the host phone.'); return; } net.id = player.id = +m.id; renderLobby(); break;
     case 'note': toast(String(m.msg || '').slice(0, 80)); break;
     case 'full': leaveMp(String(m.msg || 'That game is full.').slice(0, 80)); openFriends(); break;
     case 'lobby': {
@@ -2515,7 +3191,7 @@ function clientMsg(m) {
       net.hostName = cleanName(m.host); net.helpers = !!m.helpers;
       net.tlim = TIMES.includes(+m.tlim) ? +m.tlim : 10; net.cap = CAPS.includes(+m.cap) ? +m.cap : 0;
       if (!net.inGame) {
-        net.mode = m.mode === 'tvt' ? 'tvt' : 'coop'; setDiff(m.diff === 'normal' ? 'normal' : 'easy');
+        net.mode = m.mode === 'tvt' ? 'tvt' : 'coop'; setDiff(m.diff);
         const mi = num(m.map, 0, MAPS.length - 1) | 0; if (mi !== mapI) loadMap(mi);
         renderLobby();
       } else for (const pl of players) {
@@ -2533,7 +3209,7 @@ function startMatchClient(m) {
   if (LAN) lanCall('discover', { on: false }).catch(() => { });
   net.inGame = true; net.over = false; net.mode = m.mode === 'tvt' ? 'tvt' : 'coop'; net.helpers = !!m.helpers; net.goal = num(m.goal, 1, 999) | 0;
   net.timeLeft = m.tl === undefined || m.tl === null ? null : num(m.tl, 0, 3600); net.tlim = TIMES.includes(+m.tlim) ? +m.tlim : net.tlim;
-  setDiff(m.diff === 'normal' ? 'normal' : 'easy');
+  setDiff(m.diff);
   clearActors(); removePeers(); loadMap(num(m.map, 0, MAPS.length - 1) | 0, Array.isArray(m.blocks) ? m.blocks : null);
   const me = m.me || {};
   player.team = me.team === 'red' || me.team === 'blue' ? me.team : 'you';
@@ -2551,23 +3227,24 @@ function applySnap(m) {
   if (m.tl !== undefined) net.timeLeft = m.tl === null ? null : num(m.tl, 0, 3600);
   const seen = new Set([player]);
   for (const row of (Array.isArray(m.pl) ? m.pl : [])) {
-    const [id, x, y, z, yaw, pitch, hp, alive, ti, kills] = row;
+    const [id, x, y, z, yaw, pitch, hp, alive, ti, kills, wi] = row;
     if (id === net.id) { player.hp = num(hp, 0, 10); player.alive = !!alive; player.kills = +kills || 0; continue; }
     const team = TEAMS[ti] || 'you';
     let pl = players.find(p => p.id === id);
     if (!pl) { pl = makePeer(id, net.names[id] || tr('FRIEND'), team, lookOf(id)); pl.p.copy(vec([x, y, z])); players.push(pl); }
     if (pl.team !== team) { pl.team = team; setPeerLook(pl); }
     pl.tp.copy(vec([x, y, z])); pl.tyaw = num(yaw, -1e4, 1e4); pl.pitch = num(pitch, -1.6, 1.6); pl.hp = num(hp, 0, 10); pl.alive = !!alive; pl.kills = +kills || 0;
+    { const w = Number.isInteger(wi) && WEAPONS[wi] ? wi : 0; if (w !== pl.w) setPeerWeapon(pl, w); }
     seen.add(pl);
   }
   for (const pl of players) if (!seen.has(pl)) { if (pl.av) scene.remove(pl.av.g); }
   players = players.filter(p => seen.has(p));
   const live = new Set();
   for (const row of (Array.isArray(m.bt) ? m.bt : [])) {
-    const [id, x, y, z, ry, boss, ti, flash, aim] = row;
+    const [id, x, y, z, ry, boss, ti, flash, aim, ri] = row;
     let e = enemies.find(o => o.id === id);
     if (!e) {
-      const team = TEAMS[ti] || 'bot', bot = makeBot(!!boss, team);
+      const team = TEAMS[ti] || 'bot', bot = makeBot(!!boss, team, ROLES[ri | 0] || '');
       e = Object.assign(bot, { id, bot: true, team, boss: !!boss, hp: 1, p: vec([x, y, z]), tp: vec([x, y, z]), v: new T.Vector3(), hw: .34 * bot.s, h: 1.95 * bot.s, ry: +ry || 0, walk: 0, aim: 0, flash: 0 });
       e.g.position.copy(e.p); e.g.rotation.y = e.ry; scene.add(e.g); enemies.push(e);
     }
@@ -2582,7 +3259,15 @@ function applyEv(e) {
   switch (k) {
     case 'blk': setBlock(e[1] | 0, e[2] | 0, e[3] | 0, num(e[4], 0, 26) | 0); break;
     case 'bu': if (e[1] !== net.id) { burst(V(e[2], e[3], e[4]), Array.isArray(e[5]) ? e[5] : [0xffffff], num(e[6], 0, 90) | 0, num(e[7], 0, 12), num(e[8], 0, .5), num(e[9], 0, 3)); if (e[10] && typeof sfx[e[10]] === 'function' && e[10] !== 'zap') sfx[e[10]](); } break;
-    case 'tr': if (e[1] !== net.id) { tracer(V(e[2], e[3], e[4]), V(e[5], e[6], e[7])); } break;
+    case 'tr': if (e[1] !== net.id) { tracer(V(e[2], e[3], e[4]), V(e[5], e[6], e[7]), Number.isInteger(e[8]) && WEAPONS[e[8]] ? e[8] : 0); } break;
+    case 'bm': { // a bomb in the air (the host decides where it bursts)
+      const kind = e[2] === 1 ? 1 : 0; if (kind === 1 && e[3] === net.id) break; // my own bomb: already drawn
+      const p = V(e[4], e[5], e[6]);
+      bombs.push({ id: e[1], kind, m: bombMesh(kind, p), v: new T.Vector3(num(e[7], -40, 40), num(e[8], -40, 40), num(e[9], -40, 40)), life: 3.2 });
+      if (kind === 0) { const d = p.distanceTo(player.p); if (d < 30) sfx.lob(Math.max(.25, 1 - d / 30)); }
+      break;
+    }
+    case 'bmx': { const i = bombs.findIndex(b => b.id === e[1]); if (i >= 0) { scene.remove(bombs[i].m); bombs.splice(i, 1); } break; }
     case 'sh': shots.push({ id: e[1], m: shotMesh(V(e[2], e[3], e[4])), v: new T.Vector3(num(e[5], -30, 30), num(e[6], -30, 30), num(e[7], -30, 30)), life: 5 }); break;
     case 'shx': { const i = shots.findIndex(s => s.id === e[1]); if (i >= 0) { scene.remove(shots[i].m); shots.splice(i, 1); } break; }
     case 'zap': zapAt(V(e[1], e[2], e[3])); break;
@@ -2606,7 +3291,7 @@ function applyEv(e) {
 }
 // a joined phone: smooth out everyone else's movement, move robot shots, count down when you are down
 function clientSim(dt) {
-  const k = 1 - Math.exp(-dt * 14);
+  const k = 1 - Math.exp(-dt * 14), far2 = (scene.fog.far + 4) ** 2;
   for (const e of enemies) {
     const ox = e.p.x, oz = e.p.z;
     if (e.p.distanceTo(e.tp) > 5) e.p.copy(e.tp); else e.p.lerp(e.tp, k);
@@ -2616,6 +3301,7 @@ function clientSim(dt) {
     e.legL.rotation.x = sw; e.legR.rotation.x = -sw; e.armL.rotation.x = -sw * .8;
     e.armR.rotation.x += ((e.aim ? -Math.PI / 2 : sw * .8) - e.armR.rotation.x) * Math.min(1, dt * 10);
     e.g.position.copy(e.p);
+    const cx = e.p.x - camera.position.x, cz = e.p.z - camera.position.z; e.g.visible = cx * cx + cz * cz < far2;
     if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) for (const mm of e.mats) mm.emissive.setHex(0); }
   }
   for (const pl of players) if (pl !== player) animPeer(pl, dt);
@@ -2626,6 +3312,7 @@ function clientSim(dt) {
     if (gone) { scene.remove(s.m); shots.splice(i, 1); }
   }
   updateHearts(dt, false);
+  updateBombs(dt);
   if (!player.alive && !net.over) {
     player.respawnT = Math.max(0, (player.respawnT || 0) - dt);
     const n = Math.ceil(player.respawnT); if (n > 0 && n !== player.shownT) { player.shownT = n; banner('YOU ARE DOWN!', `Back in ${n}...`, 1200); }
@@ -2635,11 +3322,11 @@ function netTick(dt) {
   if (net.role === 'host' && net.inGame) {
     net.sendT -= dt;
     if (net.sendT <= 0) {
-      net.sendT = 1 / 15;
+      net.sendT = enemies.length > 60 ? 1 / 10 : 1 / 15; // lots of robots: fewer, bigger updates
       if (players.length > 1) sendAll({
         t: 'snap', w: wave, a: enemies.length + toSpawn, s: score, ts: [net.teamScore.red, net.teamScore.blue], tl: net.timeLeft === null ? null : Math.max(0, Math.ceil(net.timeLeft)),
-        pl: players.map(p => [p.id, r2(p.p.x), r2(p.p.y), r2(p.p.z), r2(p.yaw), r2(p.pitch), p.hp, p.alive ? 1 : 0, TEAMS.indexOf(p.team), p.kills]),
-        bt: enemies.map(e => [e.id, r2(e.p.x), r2(e.p.y), r2(e.p.z), r2(e.g.rotation.y), e.boss ? 1 : 0, TEAMS.indexOf(e.team), e.flash > 0 ? 1 : 0, e.aimT > 0 ? 1 : 0]),
+        pl: players.map(p => [p.id, r2(p.p.x), r2(p.p.y), r2(p.p.z), r2(p.yaw), r2(p.pitch), p.hp, p.alive ? 1 : 0, TEAMS.indexOf(p.team), p.kills, p === player ? wpn : p.w || 0]),
+        bt: enemies.map(e => [e.id, r2(e.p.x), r2(e.p.y), r2(e.p.z), r2(e.g.rotation.y), e.boss ? 1 : 0, TEAMS.indexOf(e.team), e.flash > 0 ? 1 : 0, e.aimT > 0 ? 1 : 0, ROLES.indexOf(e.role || '')]),
         ev: net.events,
       });
       net.events = [];
@@ -2647,7 +3334,7 @@ function netTick(dt) {
   }
   if (net.role === 'client' && net.inGame && player.alive) {
     net.stT -= dt;
-    if (net.stT <= 0) { net.stT = 1 / 15; sendHost({ t: 'st', p: [r2(player.p.x), r2(player.p.y), r2(player.p.z)], y: r2(player.yaw), pi: r2(player.pitch), rs: player.rsN }); }
+    if (net.stT <= 0) { net.stT = 1 / 15; sendHost({ t: 'st', p: [r2(player.p.x), r2(player.p.y), r2(player.p.z)], y: r2(player.yaw), pi: r2(player.pitch), rs: player.rsN, w: wpn, f: perf.slow ? 1 : 0 }); }
   }
   if (state === 'lobby' && net.panel === 'mpFind' && net.role === 'solo') { net.findT -= dt; if (net.findT <= 0) { net.findT = 1; renderFound(); } }
   // a phone that left the Wi-Fi without saying goodbye: drop it after a while (time only counts while this phone is running the game)
@@ -2679,7 +3366,7 @@ $('lgMs').addEventListener('click', () => setLang('ms'));
 $('lgEn').addEventListener('click', () => setLang('en'));
 function boot(d) {
   if (d && d.best > best) best = d.best;
-  applyLang(); loadMap(mapI); setDiff('easy'); setRemote(remote); if (matchMedia('(pointer: coarse)').matches) setTouch(true); show('menu'); try { window.focus(); } catch (e) { }
+  buildWeaponBar(); showWeapon(); applyLang(); loadMap(mapI); setDiff('easy'); setRemote(remote); if (matchMedia('(pointer: coarse)').matches) setTouch(true); show('menu'); try { window.focus(); } catch (e) { }
   // MY LOOK opened from the hide and seek game: DONE goes back there
   if (location.hash === '#look-sorok') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } openLook(); lookBack = 'sorok'; }
   requestAnimationFrame(frame);
@@ -2695,7 +3382,8 @@ if (capApp) {
 }
 // test hook, only with ?bbtest in the address
 if (/[?&]bbtest/.test(location.search)) window.__bb = { tr, TR, setLang, lang: () => LANG, loadMap, MAPS, buildNav, navField, navs, standY, idx, map: () => MAP, player, enemies: () => enemies, top: false, W, D, H,
-  net, canPlace, damage: pl => damagePlayer(pl, 1, -1, "bot"), players: () => players, shots: () => shots, hearts: () => hearts, st: () => state, inp, tin, blocks, getM, setBlock, startGame, openFriends, openLook, closeLook, stepLook, mpHost, mpFind, joinIp, mpStartGame, mpEndMatch, leaveMp, retryMP, $, setDiff, wave: () => wave, score: () => score, frame: n => frame(n), sc: () => ({ wave, score, toSpawn }) };
+  net, canPlace, damage: pl => damagePlayer(pl, 1, -1, "bot"), players: () => players, shots: () => shots, hearts: () => hearts, st: () => state, inp, tin, blocks, getM, setBlock, startGame, openFriends, openLook, closeLook, stepLook, mpHost, mpFind, joinIp, mpStartGame, mpEndMatch, leaveMp, retryMP, $, setDiff, wave: () => wave, score: () => score, frame: n => frame(n), sc: () => ({ wave, score, toSpawn, bossLeft, waveN }),
+  WEAPONS, selectWeapon, wpn: () => wpn, heat: () => [heat, overheat], bombs: () => bombs, perf, spawnEnemy, addBot, waveTotal, diff: () => diff, hostMsg, clientMsg, onMsg, tacticStep, stand, standAll, standable, startWave, explode, spawnBomb, lot, updateEnemies, updateNav, navDir, hitActor, shoot, aimRay, camera, foesOf, spawnPoint, CORE, flushChunks, chunks, ROLES, retry };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ best }));
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
